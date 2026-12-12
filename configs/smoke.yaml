@@ -1,0 +1,5 @@
+# Pipeline check in about a minute, CPU-friendly. Not a meaningful model.
+run_name: smoke
+data: {height: 192, width: 256, workers: 0, limit_train: 16, limit_val: 8}
+model: {name: segformer_b0, pretrained: true}
+train: {epochs: 1, batch_size: 4, micro_batch_size: 2}

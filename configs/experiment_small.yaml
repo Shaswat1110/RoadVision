@@ -1,0 +1,5 @@
+# Small GPU experiment run before committing to full training: ~1/8 of the data, few epochs.
+run_name: segformer_b0_small
+data: {height: 384, width: 512, workers: 6, limit_train: 1000, limit_val: 300}
+model: {name: segformer_b0, pretrained: true}
+train: {epochs: 8, batch_size: 16, encoder_lr: 6.0e-5, head_lr: 6.0e-4}

@@ -1,0 +1,55 @@
+{
+  "model": "segformer_b0",
+  "parameters": 3715429,
+  "checkpoint_mb": 44.819979,
+  "weights_mb": 14.863772,
+  "source_size": "1164x874",
+  "input_size": "512x384",
+  "precision": "float32",
+  "warmup": 5,
+  "iterations": 40,
+  "latency": {
+    "preprocess": {
+      "mean_ms": 1.9535749997885432,
+      "median_ms": 1.8847000028472394,
+      "p95_ms": 2.330025004266645
+    },
+    "forward": {
+      "mean_ms": 100.72684250008024,
+      "median_ms": 102.46769999866956,
+      "p95_ms": 109.2365000014979
+    },
+    "postprocess": {
+      "mean_ms": 9.186767499340931,
+      "median_ms": 9.2545000006794,
+      "p95_ms": 9.79775999985577
+    },
+    "total": {
+      "mean_ms": 111.86718499920971,
+      "median_ms": 113.67839999729767,
+      "p95_ms": 120.82818000017141
+    }
+  },
+  "fps_end_to_end": 8.939171929704537,
+  "forward": [
+    {
+      "batch_size": 1,
+      "mean_ms": 95.7858000001579,
+      "median_ms": 95.05820000413223,
+      "p95_ms": 107.19475500045519,
+      "images_per_s": 10.439960829249758
+    }
+  ],
+  "cpu_threads": 8,
+  "environment": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.10",
+    "torch": "2.14.1+cu130",
+    "cuda": null,
+    "device": "cpu",
+    "device_name": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+    "gpu_memory_gb": null,
+    "git_commit": null,
+    "seed": null
+  }
+}

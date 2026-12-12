@@ -1,0 +1,11 @@
+# Main portfolio run. Sized for an 8 GB GPU.
+run_name: segformer_b0
+data: {height: 384, width: 512, workers: 6}   # 4:3, matching comma10k's 1164x874
+model: {name: segformer_b0, pretrained: true}
+loss: {dice_weight: 0.0}
+train:
+  epochs: 20
+  batch_size: 16
+  encoder_lr: 6.0e-5
+  head_lr: 6.0e-4
+  early_stop_patience: 6

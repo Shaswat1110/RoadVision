@@ -1,0 +1,40 @@
+run_name: segformer_b0_small
+output_dir: outputs
+seed: 42
+device: auto
+data:
+  root: data/comma10k
+  split_dir: splits/comma10k_v1
+  height: 384
+  width: 512
+  workers: 6
+  limit_train: 1000
+  limit_val: 300
+augment:
+  crop_scale_min: 0.5
+  hflip: 0.5
+  photometric: 0.5
+  blur_noise: 0.15
+  synthetic_weather: 0.0
+model:
+  name: segformer_b0
+  pretrained: true
+  encoder: mobilenet_v2
+loss:
+  dice_weight: 0.0
+  class_weights: false
+  class_weight_clamp:
+  - 0.5
+  - 4.0
+train:
+  epochs: 8
+  batch_size: 16
+  micro_batch_size: null
+  encoder_lr: 6.0e-05
+  head_lr: 0.0006
+  weight_decay: 0.01
+  warmup_fraction: 0.05
+  poly_power: 1.0
+  grad_clip: 1.0
+  amp: true
+  early_stop_patience: null

@@ -1,0 +1,24 @@
+{
+  "checkpoint": "outputs/segformer_b0_small/checkpoints/best.pt",
+  "onnx": "outputs\\segformer_b0_small\\model.onnx",
+  "onnx_mb": 15.027486,
+  "input_size": "512x384",
+  "parity_inputs": [
+    "data/comma10k/imgs/0080_d4d3e5d634d5016b_2018-10-16--19-44-05_28_1078.png",
+    "data/comma10k/imgs/4068_f71a71f64fb153ac_2018-06-15--22-38-30_14_930.png",
+    "data/comma10k/imgs/7461_be185ce7be98d52c_2019-04-23--17-31-07_37_607.png"
+  ],
+  "max_abs_logit_difference": 1.1920928955078125e-05,
+  "argmax_agreement": 1.0,
+  "passed": true,
+  "cpu_forward_pytorch": {
+    "mean_ms": 122.83801399957156,
+    "median_ms": 125.10950000068988,
+    "p95_ms": 135.99434500538337
+  },
+  "cpu_forward_onnxruntime": {
+    "mean_ms": 63.582599999645026,
+    "median_ms": 62.863049999577925,
+    "p95_ms": 70.31089999945834
+  }
+}

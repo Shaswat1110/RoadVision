@@ -1,0 +1,62 @@
+{
+  "model": "comma10k-segnet",
+  "parameters": 9543831,
+  "checkpoint_mb": 38.50274,
+  "weights_mb": 38.442892,
+  "source_size": "1164x874",
+  "input_size": "512x384",
+  "precision": "bfloat16",
+  "warmup": 20,
+  "iterations": 200,
+  "latency": {
+    "preprocess": {
+      "mean_ms": 0.7946860000447487,
+      "median_ms": 0.7528999994974583,
+      "p95_ms": 1.344544997482444
+    },
+    "forward": {
+      "mean_ms": 27.28638199994748,
+      "median_ms": 26.823600001080194,
+      "p95_ms": 33.03554500234895
+    },
+    "postprocess": {
+      "mean_ms": 1.287680499990529,
+      "median_ms": 1.3137000023561995,
+      "p95_ms": 1.6892750052647882
+    },
+    "total": {
+      "mean_ms": 29.368748499982757,
+      "median_ms": 29.20119999907911,
+      "p95_ms": 35.13621000020066
+    }
+  },
+  "fps_end_to_end": 34.04979956842857,
+  "forward": [
+    {
+      "batch_size": 1,
+      "mean_ms": 28.554223000210186,
+      "median_ms": 30.119799997919472,
+      "p95_ms": 33.80685999582056,
+      "images_per_s": 35.021089524748724
+    },
+    {
+      "batch_size": 8,
+      "mean_ms": 47.07743899994966,
+      "median_ms": 47.225950002030004,
+      "p95_ms": 50.843709998298436,
+      "images_per_s": 169.93277820419573
+    }
+  ],
+  "cpu_threads": 8,
+  "environment": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.10",
+    "torch": "2.14.1+cu130",
+    "cuda": "13.0",
+    "device": "cuda",
+    "device_name": "NVIDIA GeForce RTX 5060 Laptop GPU",
+    "gpu_memory_gb": 7.93,
+    "git_commit": null,
+    "seed": null
+  }
+}

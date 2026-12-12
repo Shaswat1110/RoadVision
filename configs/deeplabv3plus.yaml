@@ -1,0 +1,11 @@
+# CNN comparison: same data, resolution, schedule and loss as segformer_b0.
+run_name: deeplabv3plus
+data: {height: 384, width: 512, workers: 6}
+model: {name: deeplabv3plus, encoder: mobilenet_v2, pretrained: true}
+loss: {dice_weight: 0.0}
+train:
+  epochs: 20
+  batch_size: 16
+  encoder_lr: 1.0e-4
+  head_lr: 1.0e-3
+  early_stop_patience: 6

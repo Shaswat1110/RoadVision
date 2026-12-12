@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "roadvision"
+version = "0.1.0"
+description = "Offline single-camera road-scene semantic segmentation research project"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = [
+  "torch>=2.6",
+  "torchvision",
+  "numpy>=2.0",
+  "pillow",
+  "opencv-python-headless>=4.10",
+  "albumentations>=2.0.8,<3",
+  "transformers>=4.50",
+  "segmentation-models-pytorch>=0.5",
+  "safetensors",
+  "huggingface-hub",
+  "pydantic>=2.7",
+  "pyyaml",
+  "matplotlib",
+  "tqdm",
+  "imageio-ffmpeg",
+]
+
+[project.optional-dependencies]
+app = ["gradio>=6"]
+onnx = ["onnx", "onnxruntime"]
+dev = ["pytest", "ruff"]
+
+[project.scripts]
+roadvision = "roadvision.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+roadvision = ["ui/*.css"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["integration: needs the real dataset or a downloaded checkpoint"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

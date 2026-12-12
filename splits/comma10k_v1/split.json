@@ -1,0 +1,28 @@
+{
+  "name": "PROJECT SPLIT (not an official comma10k split)",
+  "created_utc": "2026-12-12T20:29:53+00:00",
+  "strategy": "device",
+  "grouped_by": "device",
+  "group_parser_version": "1",
+  "seed": 42,
+  "ratios": [
+    0.8,
+    0.1,
+    0.1
+  ],
+  "max_eval_group": 50,
+  "pinned_test_devices": [
+    "b0c9d2329ad1606b"
+  ],
+  "dataset_fingerprint_sha256": "c973e8ba8535643a2953dce3dc686329282856c4c1fa0477a0e4a8289a7a6230",
+  "counts": {
+    "train": 7895,
+    "val": 988,
+    "test": 1005
+  },
+  "devices": {
+    "train": 547,
+    "val": 116,
+    "test": 116
+  }
+}
