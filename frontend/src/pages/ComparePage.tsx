@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import type { Benchmark, Metrics, PairedComparison, Profile } from "../api/artifacts";
-import type { Analysis, ClassInfo, Evaluation, ModelCard } from "../api/client";
+import { type Analysis, type ClassInfo, DEMO, type Evaluation, type ModelCard } from "../api/client";
 import { useAnalysis, useCreateAnalysis, useEvaluation, useProfile, useSystem } from "../api/queries";
 import { Bars, type BarRow, Intervals, XYChart } from "../components/charts";
 import { Downloads, ScoreTable, availableModels } from "../components/results";
@@ -85,7 +85,7 @@ function TryImage({ data, id }: { data: Evaluation; id?: string }) {
     models.map((m) => ({ value: m.id, label: m.title, disabled: m.id === other }));
   return (
     <div className="space-y-5">
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className={DEMO ? "hidden" : "grid gap-4 sm:grid-cols-2"}>
         <Select label="First model" value={a} onChange={setA} options={options(b)} />
         <Select label="Second model" value={b} onChange={setB} options={options(a)} />
       </div>
@@ -540,7 +540,7 @@ function Speed({ data }: { data: Evaluation }) {
     <>
       <Section
         title="GPU and CPU"
-        note="Mean time for one 1164×874 frame through the whole predictor, after warm-up. These numbers describe this computer only."
+        note="Mean time for one 1164×874 frame through the whole predictor, after warm-up. These numbers describe one laptop only."
       >
         <div className="grid gap-5 lg:grid-cols-2">
           {(["cuda", "cpu"] as const).map((device) => (

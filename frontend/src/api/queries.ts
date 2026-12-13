@@ -7,6 +7,7 @@ import {
   type Evaluation,
   type Sample,
   type SystemInfo,
+  DEMO,
   postForm,
   query,
   request,
@@ -38,6 +39,7 @@ export const useSystem = () =>
     queryKey: ["system"],
     queryFn: () => request<SystemInfo>("/api/system"),
     refetchInterval: 5000,
+    enabled: !DEMO,
   });
 
 export const useSamples = (seed: number, count = 6) =>

@@ -65,7 +65,7 @@ sequenceDiagram
 | `frontend/src/components/` | Shared controls, viewers, charts |
 | `frontend/src/lib/masks.ts` | Turns class IDs into pixels |
 
-## Decisions
+## Application decisions
 
 | Decision | Reason | Cost |
 |---|---|---|
@@ -79,6 +79,26 @@ sequenceDiagram
 | Types generated from OpenAPI | A changed field becomes a compile error, not a blank page | One command after an API change |
 | Own SVG charts | Five simple forms, full control of accessibility, no large library | Anything fancier has to be written |
 | Colour in the interface always means data | Class and model colours stay unambiguous on a neutral background | Less decoration |
+
+## Model and data decisions
+
+| Decision | Reason |
+|---|---|
+| Group splits by device | Frames from one car share windshield, bonnet and routes; random splits inflate scores |
+| Devices with >50 frames go to train | Validation and test then cover 116 different devices each |
+| Normalization inside the model | Cannot be forgotten or applied twice; ONNX export is self-contained |
+| Upsample logits, not labels | SegFormer predicts at 1/4 scale; interpolating class IDs is meaningless |
+| Aspect-matched input size | 16:9 video runs near 16:9 with the same pixel budget, with no squashing or bars |
+| mIoU over pixel accuracy | Lane markings are 0.6% of pixels; a model that missed every one could still exceed 99% accuracy |
+| Absent classes are NaN | A class with zero union has no defined IoU and is left out of the mean |
+
+## Public demo
+
+PyTorch, a GPU and background video jobs do not fit a static host, so the public demo runs no model.
+`frontend/export_demo.py` starts the real API, records its answers and images for a few validation photos and
+one clip, and writes them to `frontend/demo-data/` (not committed). `npm run build:demo` builds the same React
+app with `VITE_DEMO=1`, which answers requests from those files (`src/api/demo.ts`). It hides uploads, delete
+and the System page, and says on every page that the results are recorded. The normal build contains none of this.
 
 ## Security model
 

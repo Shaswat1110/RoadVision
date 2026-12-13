@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from "react";
 import { useSearchParams } from "react-router";
+import { DEMO } from "../api/client";
 import { useEvaluation, useHistory } from "../api/queries";
 import { HistoryRows } from "../components/history";
 import { Button, Empty, Loaded, Page, Select } from "../components/ui";
@@ -42,7 +43,11 @@ export default function HistoryPage() {
   return (
     <Page
       title="Analysis history"
-      lead="Every result is stored on this computer, with its files, until you delete it."
+      lead={
+        DEMO
+          ? "The results recorded for this demo."
+          : "Every result is stored on this computer, with its files, until you delete it."
+      }
     >
       <div className="mb-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div>

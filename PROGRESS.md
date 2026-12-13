@@ -19,6 +19,11 @@ Last updated: 2026-12-14. Environment: Windows 11, RTX 5060 Laptop 8 GB, Python 
 - `analyze-errors`, `robustness` and `profile` run in full; findings in `docs/ERROR_ANALYSIS.md`.
 - Tests: Python, component and browser tests, including an accessibility scan of every page.
 
+**Public demo**
+- Static build that replays recorded API answers: `frontend/export_demo.py`, then `npm run build:demo`.
+  Checked in a browser on desktop and phone sizes: no console errors, no API calls, no accessibility findings.
+- README shortened; long sections moved to `docs/TRAINING.md` and `docs/ARCHITECTURE.md`.
+
 ## Pending
 1. Train at 768x576, then compare losses (plan in `docs/ERROR_ANALYSIS.md`). Needs approval. Tune on val only.
 2. Several seeds per model, to settle the SegFormer/DeepLabV3+ tie (about 30 minutes per run).
@@ -26,13 +31,13 @@ Last updated: 2026-12-14. Environment: Windows 11, RTX 5060 Laptop 8 GB, Python 
 
 ## Implemented, not integration-tested
 - `Dockerfile`, `compose.yaml`, `compose.gpu.yaml`: never built, because Docker is not installed here.
-- GitHub Actions workflow: not run, because there is no remote repository yet.
+- GitHub Actions workflow: never run. It only starts by hand (`workflow_dispatch`).
 - `notebooks/colab.ipynb`: not run on Colab; `REPO_URL` must be filled in.
 - Out-of-memory retry: tested with a simulated error, not a real one.
 - Apple MPS path: no hardware.
 
 ## Blockers
-None. There is no remote repository yet.
+None.
 
 ## Resume
 Nothing is half-finished. To run the app:

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import type { ErrorReport, Metrics, ModelErrors, Robustness } from "../api/artifacts";
-import type { ClassInfo, ErrorImage, Evaluation } from "../api/client";
+import { type ClassInfo, DEMO, type ErrorImage, type Evaluation } from "../api/client";
 import { useErrorImages, useErrorReport, useEvaluation, useRobustness } from "../api/queries";
 import { Bars, ConfusionTable, FrameHeatmap, Intervals, RampKey, XYChart } from "../components/charts";
 import {
@@ -364,6 +364,12 @@ function Images({ report, classes }: { report: ErrorReport; classes: ClassInfo[]
           {num(images.data?.total)} images
         </p>
       </div>
+      {DEMO && (
+        <p className="mb-4 text-sm text-soft">
+          The demo holds the best and worst images of each model plus a random selection, not all{" "}
+          {num(report.images)}.
+        </p>
+      )}
       <Loaded query={images} className="h-[32rem]">
         {({ items, total }) =>
           items.length === 0 ? (
@@ -863,7 +869,7 @@ function RobustnessResults({ r }: { r: Robustness }) {
               <h3 className="font-medium">{capital(name).replace("Jpeg", "JPEG")}</h3>
               <p className="mt-0.5 min-h-10 text-sm text-soft">{info.description}</p>
               <img
-                src={`/api/robustness/examples/${name.replaceAll(" ", "_")}`}
+                src={`${DEMO ? "/demo/robustness" : "/api/robustness/examples"}/${name.replaceAll(" ", "_")}${DEMO ? ".jpg" : ""}`}
                 alt={`A validation photo with ${name}, middle strength`}
                 width="480"
                 height="360"

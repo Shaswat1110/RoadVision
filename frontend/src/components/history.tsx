@@ -1,7 +1,7 @@
 import { Download, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { Link } from "react-router";
-import type { Analysis } from "../api/client";
+import { type Analysis, DEMO } from "../api/client";
 import { isActive, useDeleteAnalysis } from "../api/queries";
 import { ms, percent, when } from "../lib/format";
 import { modelTitle } from "../lib/models";
@@ -82,6 +82,7 @@ export function HistoryRows({ items, manage }: { items: Analysis[]; manage?: boo
                             <Download aria-hidden size={16} />
                           </a>
                         )}
+                        {!DEMO && (
                         <button
                           type="button"
                           disabled={isActive(a)}
@@ -95,6 +96,7 @@ export function HistoryRows({ items, manage }: { items: Analysis[]; manage?: boo
                         >
                           <Trash2 aria-hidden size={16} />
                         </button>
+                        )}
                       </div>
                     </td>
                   )}

@@ -63,8 +63,8 @@ help more than a smaller network. On CPU, ONNX Runtime also cuts the forward tim
 **How is latency measured correctly?**
 GPU calls return before work finishes, so the code synchronizes before each clock read and discards
 warm-up iterations. Full-video FPS is reported separately, because decoding, drawing and encoding take
-real time. A single image in the dashboard shows higher latency than the benchmark (57 ms in the README
-screenshot vs. about 17 ms), probably because an idle laptop GPU has dropped its clocks.
+real time. A single image in the dashboard shows higher latency than the benchmark (often
+50 ms or more vs. about 17 ms), probably because an idle laptop GPU has dropped its clocks.
 
 **Is the confidence trustworthy?**
 Expected calibration error is low on this test set (0.003), but most pixels are easy sky, road or

@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import type { Benchmark, Metrics } from "../api/artifacts";
-import type { Evaluation, ModelCard } from "../api/client";
+import { DEMO, type Evaluation, type ModelCard } from "../api/client";
 import { useEvaluation, useHistory } from "../api/queries";
 import { HistoryRows } from "../components/history";
 import { Intervals } from "../components/charts";
@@ -77,7 +77,7 @@ function Measured({ data }: { data: Evaluation }) {
     <>
       <Section
         title="Models"
-        note="Test scores come from stored evaluation runs. Latency is the mean for one frame on this computer."
+        note="Test scores come from stored evaluation runs. Latency is the mean for one 1164×874 frame."
       >
         {data.models.length === 0 ? (
           <Empty title="No models or results found" />
@@ -109,7 +109,7 @@ function Measured({ data }: { data: Evaluation }) {
                       </span>
                       <span className="block pl-5 text-[0.8125rem] whitespace-nowrap text-faint">
                         {m.architecture}
-                        {!m.available && ", checkpoint not on this computer"}
+                        {!DEMO && !m.available && ", checkpoint not on this computer"}
                       </span>
                     </th>
                     <td className={`${TD} text-right whitespace-nowrap`}>

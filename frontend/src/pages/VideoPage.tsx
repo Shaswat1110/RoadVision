@@ -1,13 +1,14 @@
 import { Pause, Play } from "lucide-react";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import type { Analysis, ClassInfo } from "../api/client";
+import { type Analysis, type ClassInfo, DEMO } from "../api/client";
 import {
   isActive,
   useAnalysis,
   useCancelAnalysis,
   useCreateAnalysis,
   useEvaluation,
+  useHistory,
   useSystem,
 } from "../api/queries";
 import {
@@ -43,8 +44,12 @@ export default function VideoPage() {
   return (
     <Page
       title="Video analysis"
-      lead="Segment a recorded video in the background. You can leave this page while it runs."
-      actions={id && <ButtonLink to="/video">New video</ButtonLink>}
+      lead={
+        DEMO
+          ? "A recorded result. Run locally, the app processes your own video in the background."
+          : "Segment a recorded video in the background. You can leave this page while it runs."
+      }
+      actions={id && !DEMO && <ButtonLink to="/video">New video</ButtonLink>}
     >
       {id ? (
         <Loaded query={analysis}>
@@ -56,10 +61,21 @@ export default function VideoPage() {
             )
           }
         </Loaded>
+      ) : DEMO ? (
+        <DemoVideo />
       ) : (
         <NewVideo />
       )}
     </Page>
+  );
+}
+
+function DemoVideo() {
+  const videos = useHistory({ kind: "video", limit: 1 });
+  return (
+    <Loaded query={videos}>
+      {({ items }) => (items[0] ? <Job analysis={items[0]} /> : <Empty title="No recorded video" />)}
+    </Loaded>
   );
 }
 

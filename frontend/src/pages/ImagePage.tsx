@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import type { Analysis, ClassInfo } from "../api/client";
+import { type Analysis, type ClassInfo, DEMO } from "../api/client";
 import { useAnalysis, useCreateAnalysis, useEvaluation, useSystem } from "../api/queries";
 import {
   DEFAULT_RUN,
@@ -55,7 +55,11 @@ export default function ImagePage() {
   return (
     <Page
       title="Image analysis"
-      lead="Segment one road image, then explore the result. Changing the view never runs the model again."
+      lead={
+        DEMO
+          ? "Pick a road image and a model, then explore the recorded result."
+          : "Segment one road image, then explore the result. Changing the view never runs the model again."
+      }
     >
       <Loaded query={evaluation}>
         {(data) =>
@@ -254,7 +258,7 @@ function ImageResult({ analysis, classes }: { analysis: Analysis; classes: Class
         )}
         <Panel title="Measured on this run">
           <RunFacts output={output} />
-          {output.device === "cuda" && (
+          {output.device === "cuda" && output.latency.total > 40 && (
             <p className="mt-3 text-[0.8125rem] text-faint">
               A single run is slower than the benchmark: the GPU lowers its clock speed while idle.
             </p>

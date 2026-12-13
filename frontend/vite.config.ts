@@ -15,8 +15,17 @@ const swagger = {
   },
 };
 
-export default defineConfig({
-  plugins: [react(), tailwindcss(), swagger],
+/** The demo is a folder of static files: recorded results and the hosting rules. */
+const demo = {
+  name: "copy-demo",
+  closeBundle() {
+    cpSync("demo-data", "dist-demo", { recursive: true });
+    cpSync("vercel.json", "dist-demo/vercel.json");
+  },
+};
+
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), tailwindcss(), mode === "demo" ? demo : swagger],
   // The page and the API share one origin in development too, so no CORS rules are needed.
   server: { proxy: { "/api": API } },
   test: {
@@ -24,4 +33,4 @@ export default defineConfig({
     setupFiles: "./src/test/setup.ts",
     include: ["src/**/*.test.{ts,tsx}"],
   },
-});
+}));

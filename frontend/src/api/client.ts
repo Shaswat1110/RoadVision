@@ -24,8 +24,14 @@ export class ApiError extends Error {
   }
 }
 
+/** True in the public demo, which replays recorded results and has no server. */
+export const DEMO = import.meta.env.VITE_DEMO === "1";
+export const REPOSITORY = "https://github.com/Shaswat1110/RoadVision";
+
 /** Every failure leaves here as an ApiError with a message that can be shown as it is. */
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  // Vite drops this branch, and the file behind it, from the normal build.
+  if (DEMO) return (await import("./demo")).demoRequest(path, init) as Promise<T>;
   let response: Response;
   try {
     response = await fetch(path, init);

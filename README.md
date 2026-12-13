@@ -1,71 +1,48 @@
-# RoadVision — Single-Camera Scene Perception Lab
+# RoadVision
 
-Semantic segmentation of prerecorded dashcam images and video into five road-scene classes: a
-validated dataset, leakage-safe splits, GPU training, evaluation with confidence intervals, and a local
-web app (FastAPI and React) to run the models, compare them and study their errors.
+**Teaching a network to read the road from one dashcam, and measuring exactly where it fails.**
 
-![Held-out clip: original and prediction](assets/demo.gif)
+<!-- DEMO -->
 
-*Real output of the `segformer_b0` run on a [comma2k19](https://github.com/commaai/comma2k19)
-clip (MIT). Every frame from this clip's recording device is excluded from training and validation.*
+RoadVision labels every pixel of recorded dashcam footage as road, lane marking, undrivable area, movable
+object or the car itself. I trained two models on 7,895 images, compared them with proper statistics, and
+built a web app to run them and study their mistakes.
 
-> **Research visualization only.** This is not driver assistance or vehicle-control software, is not
-> safety-certified, and must not be used for safety-critical driving decisions. It is not affiliated
-> with any vehicle manufacturer or with comma.ai.
+![A test clip: original and prediction](assets/demo.gif)
 
-## Highlights
+*Real output of the trained SegFormer-B0. No frame from this car was used for training.*
 
-- **Leakage-safe evaluation.** comma10k has 9,888 exterior images from only 779 devices. Whole
-  devices are assigned to train, validation or test.
-- **Evidence, not just mIoU.** Device-level bootstrap intervals, calibration error, a low-light slice,
-  and galleries of random samples *and* worst failures.
-- **One inference path.** Evaluation, CLI, dashboard and benchmark all call the same `Predictor`.
-- **Fits 8 GB of VRAM.** bf16 AMP, micro-batching, and automatic retry with smaller micro-batches
-  after an out-of-memory error.
-- **Errors explained, not just counted.** Lane markings score lowest mainly because of resolution;
-  [docs/ERROR_ANALYSIS.md](docs/ERROR_ANALYSIS.md) shows the evidence and what to try next.
-- **Local and private.** The app binds to localhost and makes no external requests.
+> Research project, not driver assistance. It only analyses recordings and must not be used for driving decisions.
 
-## Web app
+## What is interesting here
 
-![Overview](assets/web_overview.png)
-
-| Page | What it does |
-|---|---|
-| Image analysis | Upload or pick a labelled image; slider, opacity, class toggles, confidence, uncertainty, downloads |
-| Video analysis | Background jobs with progress and cancel; original and result play in sync |
-| Model comparison | Two models on one image, who is right where, paired statistics, speed |
-| Error analysis | Lane markings, best and worst images, confusion, boundaries, uncertainty, robustness |
-| History | Search, filter, reopen, download, delete |
-| System | Live hardware use, loaded models, versions, limits |
-
-| Who is right where the models differ | Why lane markings score lowest |
-|---|---|
-| ![Comparison](assets/web_compare.png) | ![Error analysis](assets/web_errors.png) |
-| **One image in detail** | **Video, original and result in sync** |
-| ![Image analysis](assets/web_image.png) | ![Video analysis](assets/web_video.png) |
-
-```powershell
-cd frontend; npm ci; npm run build; cd ..      # once, and after frontend changes; needs Node 22+
-python -m roadvision serve                     # http://localhost:8000
-```
-
-```mermaid
-flowchart LR
-  B[React + TypeScript] -->|HTTP| A[FastAPI]
-  A --> Q[Job thread] --> P[Predictor: PyTorch or ONNX Runtime]
-  A --> P
-  A --> D[(SQLite + result files)]
-  C[CLI: evaluate, analyze-errors, profile] --> P
-  C --> J[(JSON metrics)] --> A
-```
-
-[Architecture and decisions](docs/ARCHITECTURE.md) · [API](docs/API.md) ·
-[Error analysis](docs/ERROR_ANALYSIS.md) · [Interview notes](docs/DESIGN_NOTES.md)
+- **An honest test.** All 9,888 images come from just 779 cars. Whole cars are kept apart between training and
+  testing, so the score measures new cars, not memory.
+- **No false winner.** A transformer and a CNN tie on accuracy, and the paired statistics show it.
+- **Failures explained.** Lane markings score lowest mainly because of resolution, not because they are rare.
+  [See the evidence](docs/ERROR_ANALYSIS.md).
+- **A complete application.** FastAPI, background video jobs, SQLite, React and TypeScript, tested in a real
+  browser with accessibility checks.
+- **Private by design.** Run locally, it sends nothing anywhere.
 
 ## Results
 
+Scores are measured on 1,005 test images from 116 cars that training never saw. mIoU runs from 0 to 1, higher is
+better. Times are for one 1164x874 frame on an RTX 5060 laptop.
+
 <!-- RESULTS:START -->
+| Model | Test mIoU (95% CI) | Lane markings IoU | GPU | CPU |
+|---|---|---|---|---|
+| comma.ai U-Net (reference) † | **0.911** (0.908–0.914) | 0.675 | 25.2 ms | 123.0 ms |
+| DeepLabV3+ | **0.843** (0.837–0.849) | 0.553 | 16.1 ms | 84.3 ms |
+| SegFormer-B0 | **0.846** (0.840–0.851) | 0.555 | 17.3 ms | 125.7 ms |
+| SegFormer-B0 (trial, 1,000 images) | **0.778** (0.770–0.785) | 0.440 | not measured | not measured |
+
+† Reference only. It probably trained on most of this test split, so its score is likely inflated.
+
+<details>
+<summary><b>All results</b>: every class, paired comparison, contamination check, speed, ONNX</summary>
+
 Generated by `python -m roadvision report` from JSON artifacts; do not edit by hand.
 
 | Run | Model | Train images | Epochs | Val mIoU | Test mIoU (95% CI) | road IoU | lane markings IoU | undrivable IoU | movable IoU | my car IoU |
@@ -108,217 +85,109 @@ Mean single-frame latency from a 1164x874 RGB array to a native-resolution class
 ONNX export of `deeplabv3plus`: argmax agreement 100.0000% and max logit difference 7.2e-05 against PyTorch on 3 real images. CPU forward pass: ONNX Runtime 26 ms, PyTorch 69 ms.
 
 ONNX export of `segformer_b0`: argmax agreement 100.0000% and max logit difference 2.5e-05 against PyTorch on 3 real images. CPU forward pass: ONNX Runtime 57 ms, PyTorch 103 ms.
+
+</details>
 <!-- RESULTS:END -->
 
-Metrics are computed at native 1164x874 resolution. Intervals resample devices, not images, because
-frames from one device are not independent. Figures are in [docs/results](docs/results/).
+**Which model is better?** Neither, on accuracy: the gap is tiny and validation points the other way. DeepLabV3+
+is clearly faster on a CPU, and its weights have a freer licence.
 
-| IoU by class | Confusion matrix |
+## The app
+
+![Overview page](assets/web_overview.png)
+
+| Explore a prediction | See who is right |
 |---|---|
-| ![IoU](docs/results/segformer_b0/per_class_iou.png) | ![Confusion](docs/results/segformer_b0/confusion_matrix.png) |
+| ![Image analysis](assets/web_image.png) | ![Model comparison](assets/web_compare.png) |
+| **Original and result in sync** | **Find out why it fails** |
+| ![Video analysis](assets/web_video.png) | ![Error analysis](assets/web_errors.png) |
 
-Lane markings are the weakest class: they cover 0.6% of pixels and are often only a pixel or two wide
-at network resolution, so most errors are markings labelled as road
-([full analysis](docs/ERROR_ANALYSIS.md)). The
-[failure gallery](docs/results/segformer_b0/gallery_failures.jpg) shows a snow-covered bonnet, a dark
-tunnel, a gate with thin bars and a pavement mistaken for road.
+## Run it yourself
 
-**SegFormer-B0 or DeepLabV3+?** Accuracy is a practical tie: the test difference is about 0.002 mIoU, and
-on validation DeepLabV3+ is marginally ahead instead. Each model was trained once, so a gap this small
-could flip with another seed. Speed separates them: they are close on the GPU, but the MobileNetV2-based
-DeepLabV3+ is clearly faster on CPU, especially in ONNX Runtime.
-
-Each latency is the median of three alternating benchmark rounds run in one session.
-
-## Gradio dashboard
-
-The original single-file dashboard still works and needs no Node.js: `python -m roadvision app --open`.
-
-![Dashboard](assets/dashboard.png)
-
-## Classes
-
-| ID | Class | Color | Notes |
-|---|---|---|---|
-| 0 | road | `#402020` | drivable surface |
-| 1 | lane markings | `#ff0000` | excludes arrows and crosswalks |
-| 2 | undrivable | `#808060` | everything else, including sky |
-| 3 | movable | `#00ff66` | vehicles **and** people/animals, not just cars |
-| 4 | my car | `#cc00ff` | the recording vehicle and anything attached to it |
-
-The interior-camera set (`imgsd`) has a sixth class, `#00ccff`. It is rejected, never silently mixed in.
-
-## How it works
-
-```mermaid
-flowchart LR
-  A[Image or video] --> B[Decode, resize to aspect-matched input] --> C[Normalize + segmentation model] --> D[Logits, upsampled]
-  D --> E[argmax: class map] --> H[Overlay, dashboard, MP4]
-  D --> F[softmax: confidence, entropy] --> H
-  E --> G[IoU, when ground truth exists]
-```
-
-```mermaid
-flowchart LR
-  A[comma10k] --> B[Validate pairs, sizes, palette] --> C[Device-grouped split manifest] --> D[Paired augmentation] --> E[SegFormer-B0 or DeepLabV3+] --> F[CE, optional Dice] --> G[Best checkpoint by val mIoU] --> H[Test evaluation, benchmark, report]
-```
-
-## Setup
-
-Python 3.11+. On Windows with an NVIDIA GPU (RTX 50-series cards need CUDA 12.8 or newer wheels):
+You need Python 3.11+ and Node.js 22+. An NVIDIA GPU is optional.
 
 ```powershell
+git clone https://github.com/Shaswat1110/RoadVision
+cd RoadVision
 py -3.12 -m venv .venv
 .venv\Scripts\Activate.ps1
+
+# NVIDIA GPU only. Skip this line to run on the CPU.
 pip install torch==2.14.1 torchvision==0.29.1 --index-url https://download.pytorch.org/whl/cu130
+
 pip install -e ".[app,api,onnx,dev]"
+python -m roadvision fetch-demo-model      # comma.ai's open model, 38 MB
+
+cd frontend; npm ci; npm run build; cd ..
+python -m roadvision serve                 # open http://localhost:8000
 ```
 
-For CPU only, skip the third line. Exact tested versions are in `requirements-lock.txt`. A system
-ffmpeg is optional, because `imageio-ffmpeg` ships one.
+On macOS or Linux, use `python3 -m venv .venv` and `source .venv/bin/activate`.
 
-### Quick demo, no training
+My trained weights are not in the repository: SegFormer's are limited to non-commercial use. Training takes about
+30 minutes per model on an 8 GB GPU; the [training guide](docs/TRAINING.md) has every step.
 
-```powershell
-python -m roadvision fetch-demo-model
-python -m roadvision serve                        # after building the frontend, see "Web app"
-python -m roadvision app --checkpoint comma --open   # or the Gradio dashboard, no Node.js needed
-```
-
-This uses [commaai/comma10k-segnet](https://huggingface.co/commaai/comma10k-segnet) (MIT, pinned
-revision, checksum verified). The app also works with any run you train.
-
-### Docker
+<details>
+<summary><b>Docker</b> (not tested yet)</summary>
 
 ```powershell
 docker compose up --build                                          # CPU
 docker compose -f compose.yaml -f compose.gpu.yaml up --build      # NVIDIA GPU
 ```
 
-**These files have not been built or run yet**: Docker is not installed on the development machine.
-Models and data are mounted from the host, not copied into the image.
+These files have not been built yet, because Docker is not installed on my development machine.
+</details>
 
-## Dataset preparation
+## How it works
 
-Only the exterior images and masks are fetched: about 7 GB of download and 14 GB on disk.
-
-```powershell
-git clone --depth 1 --filter=blob:none --no-checkout https://github.com/commaai/comma10k data/comma10k
-git -C data/comma10k sparse-checkout set --no-cone '/*' '!/*/' '/imgs/' '/masks/'
-git -C data/comma10k checkout master
-python -m roadvision validate-data
+```mermaid
+flowchart LR
+  B[React + TypeScript] -->|HTTP| A[FastAPI]
+  A --> Q[Background video jobs] --> P[Predictor: PyTorch or ONNX Runtime]
+  A --> P
+  A --> D[(SQLite + result files)]
+  C[Command line: train, evaluate, analyse] --> P
+  C --> J[(Measured results)] --> A
 ```
 
-(In Git Bash, first run `export MSYS_NO_PATHCONV=1`, or the patterns are rewritten as Windows paths.)
+The command line measures, the server serves, the browser draws. Everything predicts through one shared
+`Predictor`, and every number in the app comes from a file that a command wrote. The public demo has no
+server: it replays results recorded from the real one.
 
-The split is committed in [splits/comma10k_v1](splits/comma10k_v1/). It is a **project split**;
-comma10k publishes no official one. To regenerate it:
-
-```powershell
-python -m roadvision make-splits --test-devices b0c9d2329ad1606b --overwrite
-```
-
-`--strategy suffix9` reproduces comma's historical convention of validating on `*9.png`.
-
-## Train, evaluate, run
-
-```powershell
-# one-minute pipeline check, then a small experiment, then the full run
-python -m roadvision train --config configs/smoke.yaml
-python -m roadvision train --config configs/experiment_small.yaml
-python -m roadvision train --config configs/segformer_b0.yaml      # add --resume to continue
-
-$ckpt = "outputs/segformer_b0/checkpoints/best.pt"
-python -m roadvision evaluate    --checkpoint $ckpt --split val
-python -m roadvision infer-image --checkpoint $ckpt --input road.png --save-all
-python -m roadvision infer-video --checkpoint $ckpt --input drive.mp4 --side-by-side
-python -m roadvision benchmark   --checkpoint $ckpt
-python -m roadvision export-onnx --checkpoint $ckpt
-python -m roadvision app         --checkpoint $ckpt --open
-
-python -m roadvision compare --a segformer_b0 --b deeplabv3plus   # needs both evaluated
-python -m roadvision analyze-errors   # validation split, feeds the Error analysis page
-python -m roadvision robustness       # synthetic corruptions
-python -m roadvision profile          # resolutions, precisions, batches, runtimes, cold start
-python -m roadvision report      # refresh the Results section from artifacts
-```
-
-Any config value can be overridden, e.g. `--set train.batch_size=8`. Tune on `val`; use `--split test`
-only for final numbers.
-
-**Low memory or Colab:** lower `train.micro_batch_size` (same effective batch, less memory), then
-`data.height`/`data.width`. [notebooks/colab.ipynb](notebooks/colab.ipynb) is a thin wrapper around
-these commands; it has not been run on Colab yet.
-
-## Reproducibility
-
-Each run directory stores its resolved config, library versions, GPU, seed, git commit, the exact image
-lists used, per-epoch metrics and full optimizer state. Seeds are fixed, but GPU kernels are not
-forced to be deterministic, so repeated runs agree closely rather than bit for bit. A resumed run
-also draws different augmentations than an uninterrupted one.
-
-```powershell
-pytest                          # synthetic data only, no downloads
-ruff check .
-cd frontend
-npm run typecheck; npm run lint
-npm test                        # components
-npm run build; npm run e2e      # real browser, real API, synthetic images and untrained models
-```
-
-On Windows the browser tests use the installed Edge. Elsewhere, run `npx playwright install chromium` first.
-
-## Design decisions
-
-| Decision | Reason |
+| Part | Built with |
 |---|---|
-| Group splits by device | Frames from one car share windshield, bonnet and routes; random splits inflate scores |
-| Devices with >50 frames go to train | Validation and test then cover 116 different devices each |
-| Normalization inside the model | Cannot be forgotten or applied twice; ONNX export is self-contained |
-| Upsample logits, not labels | SegFormer predicts at 1/4 scale; interpolating class IDs is meaningless |
-| Aspect-matched input size | 16:9 video runs near 16:9 with the same pixel budget, with no squashing or bars |
-| mIoU over pixel accuracy | Lane markings are 0.6% of pixels; a model that missed every one could still exceed 99% accuracy |
-| Absent classes are NaN | A class with zero union has no defined IoU and is left out of the mean |
+| Models | PyTorch, SegFormer-B0, DeepLabV3+ (MobileNetV2), ONNX Runtime |
+| Server | Python, FastAPI, SQLite, ffmpeg |
+| Web app | React 19, TypeScript, Tailwind CSS, TanStack Query, Vite |
+| Tests | pytest, Vitest, Playwright, axe |
 
-More detail, including likely interview questions, is in [docs/DESIGN_NOTES.md](docs/DESIGN_NOTES.md).
+## Documentation
+
+| Read this | For |
+|---|---|
+| [Error analysis](docs/ERROR_ANALYSIS.md) | Why lane markings fail, robustness, speed, what to train next |
+| [Architecture](docs/ARCHITECTURE.md) | How the parts fit together, decisions and their costs |
+| [Design notes](docs/DESIGN_NOTES.md) | Questions and answers about the whole project |
+| [Training guide](docs/TRAINING.md) | Dataset, training, evaluation, tests, reproducibility |
+| [API](docs/API.md) | Endpoints, limits and errors |
 
 ## Limitations
 
-- One RGB camera: no depth, tracking, motion prediction, planning or control.
-- Classes are coarse. `movable` merges cars, pedestrians and animals.
-- Images come from comma devices in a limited set of regions; other cameras and countries may do worse.
-- Weather is not labelled. The low-light slice is a brightness threshold, not a night benchmark.
-- Softmax confidence is not a calibrated probability of correctness or safety. Calibration error is
-  measured on this dataset only and will not hold under domain shift.
-- Frames are processed independently, so video predictions can flicker.
-- The web app is a single-user local tool: no login, one job at a time, not meant for a network.
-- The robustness experiment uses synthetic effects, not real weather.
+- One camera and one frame at a time: no depth or tracking, and video results can flicker.
+- `movable` covers vehicles, people and animals together.
+- All images come from comma.ai devices. Other cameras and countries may do worse.
+- Each model was trained once, so small differences could change with another run.
+- The robustness test uses synthetic effects, not real weather.
+- The app is for one user on one computer. It has no login and is not meant to be exposed to a network.
 
-## Privacy and licences
+## Licences and credits
 
-Media stays on your machine. The web app keeps results, including a re-encoded copy of processed video, in
-`outputs/app` until you delete them on the History page; the uploaded video itself is removed. Dashcam footage can contain faces, license
-plates and locations: only process footage you are permitted to use.
+This code is [MIT](LICENSE). The images come from comma.ai's [comma10k](https://github.com/commaai/comma10k) and
+[comma2k19](https://github.com/commaai/comma2k19) (both MIT), and the reference model is
+[comma10k-segnet](https://huggingface.co/commaai/comma10k-segnet) (MIT). SegFormer-B0 starts from NVIDIA's `mit-b0`
+weights, which allow **non-commercial research and evaluation only**; models trained from them inherit that.
 
-| Component | Licence |
-|---|---|
-| This code | MIT |
-| comma10k, comma2k19, comma10k-segnet | MIT |
-| `nvidia/mit-b0` pretrained encoder | NVIDIA SegFormer licence: **non-commercial research/evaluation only** |
+Not affiliated with comma.ai, NVIDIA or any vehicle manufacturer.
 
-Checkpoints fine-tuned from `mit-b0` inherit that restriction. Training with `model.pretrained=false`
-avoids it.
-
-## Roadmap
-
-1. Lane-marking ablation: train at 768x576, then compare loss functions ([plan](docs/ERROR_ANALYSIS.md#proposed-training-experiments))
-2. Repeat both models over several seeds
-3. Adverse-condition evaluation on ACDC, subject to its non-commercial licence
-
-## References
-
-[comma10k](https://github.com/commaai/comma10k) ·
-[SegFormer](https://proceedings.neurips.cc/paper/2021/hash/64f1f27bf1b4ec22924fd0acb550c235-Abstract.html) ·
-[DeepLabV3+](https://www.ecva.net/papers/eccv_2018/papers_ECCV/html/Liang-Chieh_Chen_Encoder-Decoder_with_Atrous_ECCV_2018_paper.php) ·
-[segmentation-models-pytorch](https://segmentation-models-pytorch.readthedocs.io/) ·
-[ACDC](https://acdc.vision.ee.ethz.ch/)
+Papers: [SegFormer](https://proceedings.neurips.cc/paper/2021/hash/64f1f27bf1b4ec22924fd0acb550c235-Abstract.html) ·
+[DeepLabV3+](https://www.ecva.net/papers/eccv_2018/papers_ECCV/html/Liang-Chieh_Chen_Encoder-Decoder_with_Atrous_ECCV_2018_paper.php)

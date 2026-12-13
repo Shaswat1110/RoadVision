@@ -14,14 +14,8 @@ from roadvision.api.registry import REFERENCE, Registry
 from roadvision.constants import CLASS_DESCRIPTIONS, CLASS_NAMES, hex_color
 from roadvision.datasets.comma10k import mask_path_for
 from roadvision.datasets.masks import ids_to_rgb, read_rgb, rgb_to_ids
-from roadvision.evaluation.reports import collect
+from roadvision.evaluation.reports import TITLES, collect
 
-TITLES = {
-    "segformer_b0": "SegFormer-B0",
-    "deeplabv3plus": "DeepLabV3+",
-    "segformer_b0_small": "SegFormer-B0 (trial, 1,000 images)",
-    REFERENCE: "comma.ai U-Net (reference)",
-}
 ARCHITECTURES = {
     "segformer_b0": "SegFormer (transformer)",
     "deeplabv3plus": "DeepLabV3+ (CNN)",

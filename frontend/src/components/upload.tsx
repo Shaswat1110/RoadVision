@@ -1,5 +1,6 @@
 import { Shuffle, Upload } from "lucide-react";
 import { type DragEvent, type ReactNode, useId, useState } from "react";
+import { DEMO } from "../api/client";
 import { useSamples } from "../api/queries";
 import { num } from "../lib/format";
 import { Button } from "./ui";
@@ -43,6 +44,7 @@ export function Dropzone({
     take(e.dataTransfer.files);
   };
 
+  if (DEMO) return null;
   return (
     <div>
       <label
@@ -99,11 +101,15 @@ export function SamplePicker({
   return (
     <div>
       <div className="mb-2 flex items-center justify-between gap-4">
-        <p className="text-sm text-soft">Or pick a validation image to score it against its label</p>
-        <Button className="min-h-9 px-3" onClick={() => setSeed(seed + 1)}>
-          <Shuffle aria-hidden size={15} />
-          Shuffle
-        </Button>
+        <p className="text-sm text-soft">
+          {DEMO ? "Pick a validation image" : "Or pick a validation image to score it against its label"}
+        </p>
+        {!DEMO && (
+          <Button className="min-h-9 px-3" onClick={() => setSeed(seed + 1)}>
+            <Shuffle aria-hidden size={15} />
+            Shuffle
+          </Button>
+        )}
       </div>
       <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6">
         {samples.data.map((s, i) => (

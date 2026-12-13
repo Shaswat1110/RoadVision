@@ -1,5 +1,5 @@
 import { Download } from "lucide-react";
-import type { ClassInfo, Evaluation, ModelOutput } from "../api/client";
+import { type ClassInfo, DEMO, type Evaluation, type ModelOutput } from "../api/client";
 import { ms, percent, score, sizeLabel } from "../lib/format";
 import { modelTitle } from "../lib/models";
 import { Facts, Select, Swatch } from "./ui";
@@ -50,6 +50,17 @@ export function RunControls({
     }
     onChange(next);
   };
+  if (DEMO)
+    return (
+      <div className="max-w-sm">
+        <Select
+          label="Model"
+          value={model?.id ?? ""}
+          onChange={(v) => set({ model: v })}
+          options={models.map((m) => ({ value: m.id, label: m.title }))}
+        />
+      </div>
+    );
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <Select

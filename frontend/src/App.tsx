@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { Component, lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import { NavLink, Route, Routes, useLocation } from "react-router";
+import { DEMO, REPOSITORY } from "./api/client";
 import { ButtonLink, Empty, Loading, Notice, Page } from "./components/ui";
 import { Overview } from "./pages/Overview";
 
@@ -29,7 +30,8 @@ const NAV = [
   { to: "/compare", label: "Model comparison", icon: GitCompareArrows },
   { to: "/errors", label: "Error analysis", icon: ChartNoAxesCombined },
   { to: "/history", label: "History", icon: History },
-  { to: "/system", label: "System", icon: Cpu },
+  // The demo has no server whose hardware could be shown.
+  ...(DEMO ? [] : [{ to: "/system", label: "System", icon: Cpu }]),
 ];
 
 class Boundary extends Component<{ children: ReactNode }, { error: unknown }> {
@@ -155,6 +157,16 @@ export function App() {
       </header>
 
       <main id="main" ref={main} tabIndex={-1} className="min-w-0 outline-none">
+        {DEMO && (
+          <p className="border-b border-line bg-panel px-4 py-2.5 text-sm text-soft sm:px-8">
+            <strong className="font-semibold text-ink">Demo with recorded results.</strong> Every
+            prediction and timing was measured on an RTX 5060 laptop.{" "}
+            <a href={REPOSITORY} className="text-ink underline underline-offset-4">
+              Run it locally
+            </a>{" "}
+            to use your own images and videos.
+          </p>
+        )}
         <Boundary key={page}>
           <Suspense
             fallback={
@@ -170,7 +182,7 @@ export function App() {
               <Route path="/compare/:id?" element={<ComparePage />} />
               <Route path="/errors" element={<ErrorsPage />} />
               <Route path="/history" element={<HistoryPage />} />
-              <Route path="/system" element={<SystemPage />} />
+              {!DEMO && <Route path="/system" element={<SystemPage />} />}
               <Route
                 path="*"
                 element={
