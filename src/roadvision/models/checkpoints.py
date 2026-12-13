@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 
@@ -54,6 +55,16 @@ def load_model(ref: str | Path) -> RoadSegmenter:
 def checkpoint_file(ref: str | Path) -> Path:
     path = comma.DEFAULT_DIR if str(ref) == "comma" else Path(ref)
     return path / "model.safetensors" if path.is_dir() else path
+
+
+def available_onnx(root: str | Path = ".") -> dict[str, str]:
+    """Run name -> ONNX file, only for exports whose parity check passed."""
+    found = {}
+    for p in sorted(Path(root).glob("outputs/*/model.onnx")):
+        report = p.with_suffix(".json")
+        if report.is_file() and json.loads(report.read_text("utf-8")).get("passed"):
+            found[p.parent.name] = str(p)
+    return found
 
 
 def available_checkpoints(root: str | Path = ".") -> dict[str, str]:

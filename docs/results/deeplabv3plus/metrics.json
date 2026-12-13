@@ -1,0 +1,289 @@
+{
+  "model": "deeplabv3plus",
+  "spec": {
+    "name": "deeplabv3plus",
+    "encoder": "mobilenet_v2",
+    "pretraining": "ImageNet-1k",
+    "height": 384,
+    "width": 512,
+    "mean": [
+      123.675,
+      116.28,
+      103.53
+    ],
+    "std": [
+      58.395,
+      57.12,
+      57.375
+    ],
+    "resize": "area",
+    "weights_license": "MIT",
+    "class_names": [
+      "road",
+      "lane markings",
+      "undrivable",
+      "movable",
+      "my car"
+    ]
+  },
+  "parameters": 4379541,
+  "split": "test",
+  "split_strategy": "device",
+  "split_fingerprint": "c973e8ba8535643a2953dce3dc686329282856c4c1fa0477a0e4a8289a7a6230",
+  "images": 1005,
+  "devices": 116,
+  "resolution": "native image resolution",
+  "precision": "bfloat16",
+  "environment": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.10",
+    "torch": "2.14.1+cu130",
+    "cuda": "13.0",
+    "device": "cuda",
+    "device_name": "NVIDIA GeForce RTX 5060 Laptop GPU",
+    "gpu_memory_gb": 7.93,
+    "git_commit": "e9a6c92b4b5fc6a5edd1cfc39b2be755dd0d87ec",
+    "seed": null
+  },
+  "miou": 0.8434976864153683,
+  "pixel_accuracy": 0.9756779495540925,
+  "per_class": {
+    "road": {
+      "iou": 0.9073472009302518,
+      "support_pixels": 192227830,
+      "predicted_pixels": 193711465
+    },
+    "lane markings": {
+      "iou": 0.5525586825771112,
+      "support_pixels": 5827694,
+      "predicted_pixels": 4805133
+    },
+    "undrivable": {
+      "iou": 0.9698841144606622,
+      "support_pixels": 528914032,
+      "predicted_pixels": 531182453
+    },
+    "movable": {
+      "iou": 0.8074013573078872,
+      "support_pixels": 30955742,
+      "predicted_pixels": 29739194
+    },
+    "my car": {
+      "iou": 0.9802970768009294,
+      "support_pixels": 264497382,
+      "predicted_pixels": 262984435
+    }
+  },
+  "confusion_matrix": [
+    [
+      183595802,
+      962448,
+      5184384,
+      1070795,
+      1414401
+    ],
+    [
+      1924593,
+      3784244,
+      78950,
+      15968,
+      23939
+    ],
+    [
+      5063802,
+      22344,
+      521944785,
+      1474905,
+      408196
+    ],
+    [
+      513156,
+      800,
+      3307102,
+      27113609,
+      21075
+    ],
+    [
+      2614112,
+      35297,
+      667232,
+      63917,
+      261116824
+    ]
+  ],
+  "bootstrap_95ci": {
+    "method": "device-level bootstrap, 1000 resamples, 116 devices",
+    "miou": [
+      0.8370026601004587,
+      0.8489213030041761
+    ],
+    "per_class": {
+      "road": [
+        0.8979783119044206,
+        0.9141717826811598
+      ],
+      "lane markings": [
+        0.5357282929654932,
+        0.5679055625566891
+      ],
+      "undrivable": [
+        0.9665064982024395,
+        0.9725410364892044
+      ],
+      "movable": [
+        0.7893881301186585,
+        0.8243377167890475
+      ],
+      "my car": [
+        0.9765022232908429,
+        0.9830322961033341
+      ]
+    }
+  },
+  "calibration": {
+    "ece": 0.004992237446770829,
+    "bins": [
+      {
+        "pixels": 0,
+        "mean_confidence": null,
+        "accuracy": null
+      },
+      {
+        "pixels": 0,
+        "mean_confidence": null,
+        "accuracy": null
+      },
+      {
+        "pixels": 0,
+        "mean_confidence": null,
+        "accuracy": null
+      },
+      {
+        "pixels": 90,
+        "mean_confidence": 0.2528978725274404,
+        "accuracy": 0.4
+      },
+      {
+        "pixels": 3985,
+        "mean_confidence": 0.3165822722083203,
+        "accuracy": 0.29284818067754076
+      },
+      {
+        "pixels": 160331,
+        "mean_confidence": 0.3768079346558125,
+        "accuracy": 0.3677517136424023
+      },
+      {
+        "pixels": 577178,
+        "mean_confidence": 0.43935825425362945,
+        "accuracy": 0.4286979060185939
+      },
+      {
+        "pixels": 4600443,
+        "mean_confidence": 0.5109114791838538,
+        "accuracy": 0.5047850826539966
+      },
+      {
+        "pixels": 7481432,
+        "mean_confidence": 0.5668268160792529,
+        "accuracy": 0.5513662357687673
+      },
+      {
+        "pixels": 7880381,
+        "mean_confidence": 0.6337633470721058,
+        "accuracy": 0.6085860569431859
+      },
+      {
+        "pixels": 8723478,
+        "mean_confidence": 0.7007314380517085,
+        "accuracy": 0.6702318731129946
+      },
+      {
+        "pixels": 10317170,
+        "mean_confidence": 0.7678079316982467,
+        "accuracy": 0.7324953451382501
+      },
+      {
+        "pixels": 13474403,
+        "mean_confidence": 0.8352099660821649,
+        "accuracy": 0.7980427036359236
+      },
+      {
+        "pixels": 21807761,
+        "mean_confidence": 0.9036167226853679,
+        "accuracy": 0.8688843389286961
+      },
+      {
+        "pixels": 947396028,
+        "mean_confidence": 0.998277884444012,
+        "accuracy": 0.9952531983805193
+      }
+    ]
+  },
+  "slices": {
+    "low_light": {
+      "definition": "mean luma < 50",
+      "images": 242,
+      "miou": 0.8258747461339772,
+      "miou_95ci": [
+        0.8116310875596594,
+        0.8385098489871653
+      ],
+      "iou": {
+        "road": 0.8927824148193334,
+        "lane markings": 0.57314557217624,
+        "undrivable": 0.9652908000713724,
+        "movable": 0.7191999935480029,
+        "my car": 0.9789549500549368
+      }
+    },
+    "normal_light": {
+      "definition": "mean luma >= 50",
+      "images": 763,
+      "miou": 0.8469012438958498,
+      "miou_95ci": [
+        0.8402465780118923,
+        0.8524590239936849
+      ],
+      "iou": {
+        "road": 0.9121983920700157,
+        "lane markings": 0.5442979441789453,
+        "undrivable": 0.9713783022597563,
+        "movable": 0.8259216779731577,
+        "my car": 0.9807099029973729
+      }
+    },
+    "name_ends_9": {
+      "definition": "file name ends in 9.png (comma's historical validation set)",
+      "images": 98,
+      "miou": 0.8521933305416413,
+      "miou_95ci": [
+        0.8395758653096762,
+        0.8636823312621109
+      ],
+      "iou": {
+        "road": 0.9101163238788902,
+        "lane markings": 0.556334836484899,
+        "undrivable": 0.9730437574609337,
+        "movable": 0.8402589621610752,
+        "my car": 0.9812127727224081
+      }
+    },
+    "name_other": {
+      "definition": "all other file names",
+      "images": 907,
+      "miou": 0.8424071800154854,
+      "miou_95ci": [
+        0.8354411874266234,
+        0.8485605290174811
+      ],
+      "iou": {
+        "road": 0.9070495053038269,
+        "lane markings": 0.5521561490019645,
+        "undrivable": 0.969545729039298,
+        "movable": 0.8030853254720587,
+        "my car": 0.9801991912602785
+      }
+    }
+  }
+}

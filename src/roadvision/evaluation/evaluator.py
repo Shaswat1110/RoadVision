@@ -125,6 +125,9 @@ def evaluate(
             }
     (out_dir / "metrics.json").write_text(json.dumps(result, indent=2), "utf-8")
 
+    np.savez_compressed(
+        out_dir / "per_image.npz", images=images, devices=devices, confusion=per_image
+    )
     image_miou = np.array([metrics.mean_iou(m) for m in per_image])
     _write_tables(out_dir, result, images, image_miou, luma)
     plots.confusion(cm, out_dir / "confusion_matrix.png")

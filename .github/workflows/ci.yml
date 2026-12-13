@@ -21,10 +21,36 @@ jobs:
       - name: Install (CPU-only PyTorch)
         run: |
           pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-          pip install -e ".[app,onnx,dev]"
+          pip install -e ".[app,api,onnx,dev]"
       - run: ruff check .
       - run: ruff format --check .
       # Synthetic data only: no dataset or pretrained weights are downloaded.
       - run: pytest -q -m "not integration"
         env:
           HF_HUB_OFFLINE: "1"
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - name: Browser tests
+        run: |
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install -e "..[app,api,onnx,dev]"
+          npx playwright install --with-deps chromium
+          npm run e2e

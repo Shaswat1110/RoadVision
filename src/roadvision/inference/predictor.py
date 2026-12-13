@@ -58,6 +58,12 @@ class Predictor:
     @classmethod
     def load(cls, ref: str | Path, device="auto", half: bool = True) -> Predictor:
         path = checkpoint_file(ref)
+        if path.suffix == ".onnx":
+            from roadvision.inference.onnx_backend import OnnxSegmenter
+
+            if device not in ("auto", "cpu"):
+                raise RuntimeError("The ONNX Runtime backend runs on the CPU only.")
+            return cls(OnnxSegmenter(path), "cpu", half=False, name=path.parent.name)
         name = path.parent.parent.name if path.suffix == ".pt" else path.parent.name
         return cls(load_model(ref), device, half, name=name or path.stem)
 
@@ -67,6 +73,8 @@ class Predictor:
 
     def input_size(self, src_h: int, src_w: int, scale: float = 1.0) -> tuple[int, int]:
         """`scale` multiplies each side of the checkpoint's native input (quality preset)."""
+        if getattr(self.model, "fixed_size", False):
+            return self.spec.height, self.spec.width
         return fit_input_size(
             src_h, src_w, round(self.spec.height * scale), round(self.spec.width * scale)
         )

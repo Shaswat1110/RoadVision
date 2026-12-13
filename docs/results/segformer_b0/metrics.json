@@ -42,7 +42,7 @@
     "device": "cuda",
     "device_name": "NVIDIA GeForce RTX 5060 Laptop GPU",
     "gpu_memory_gb": 7.93,
-    "git_commit": null,
+    "git_commit": "e9a6c92b4b5fc6a5edd1cfc39b2be755dd0d87ec",
     "seed": null
   },
   "miou": 0.8459465296418992,

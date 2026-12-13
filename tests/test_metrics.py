@@ -10,6 +10,7 @@ from roadvision.evaluation.metrics import (
     confusion_matrix,
     iou_per_class,
     mean_iou,
+    paired_difference,
     pixel_accuracy,
     summarize,
 )
@@ -55,6 +56,18 @@ def test_bootstrap_interval_brackets_the_estimate():
     ci = bootstrap_ci(per_image, [f"d{i % 20}" for i in range(60)], n=300)
     lo, hi = ci["miou"]
     assert lo < mean_iou(per_image.sum(0)) < hi
+
+
+def test_paired_difference():
+    rng = np.random.default_rng(0)
+    base = rng.integers(1, 20, (60, 5, 5)) + 80 * np.eye(5, dtype=int)
+    groups = [f"d{i % 20}" for i in range(60)]
+    same = paired_difference(base, base, groups, n=200)["difference"]["miou"]
+    assert same == {"value": 0.0, "ci95": [0.0, 0.0]}
+    better = base + 10 * np.eye(5, dtype=int)
+    d = paired_difference(better, base, groups, n=200)["difference"]["miou"]
+    assert d["value"] == pytest.approx(mean_iou(better.sum(0)) - mean_iou(base.sum(0)))
+    assert 0 < d["ci95"][0] < d["value"] < d["ci95"][1]
 
 
 def test_calibration_error_by_hand():

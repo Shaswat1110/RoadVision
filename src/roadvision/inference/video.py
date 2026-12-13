@@ -140,15 +140,22 @@ def process_video(
     start_time: float = 0.0,
     max_frames: int | None = None,
     progress: Callable[[int, int], None] | None = None,
+    original_output: str | Path | None = None,
 ) -> dict:
-    """Render a processed MP4 and return measured statistics."""
+    """Render a processed MP4 and return measured statistics.
+
+    `original_output` also writes the untouched frames as H.264. Browsers cannot play every codec
+    OpenCV can read, and encoding the same frames keeps both videos in step. Its cost is included
+    in `pipeline_fps`. An exception raised by `progress` stops the job and removes partial files.
+    """
     options = options or RenderOptions()
     info = probe(source)
     output = Path(output)
     if output.resolve() == Path(source).resolve():
         raise VideoError("Output path must differ from the input video.")
     output.parent.mkdir(parents=True, exist_ok=True)
-    partial = output.with_name(f".{output.stem}.partial.mp4")
+    targets = [output] + ([Path(original_output)] if original_output else [])
+    partials = [t.with_name(f".{t.stem}.partial.mp4") for t in targets]
 
     cap = cv2.VideoCapture(str(source))
     if start_time > 0:
@@ -158,7 +165,7 @@ def process_video(
         expected = min(expected, max_frames) if expected else max_frames
 
     predictor.predict(np.zeros((info["height"], info["width"], 3), np.uint8), options.scale)  # warm
-    writer = None
+    writers: list[H264Writer] = []
     recent: deque[float] = deque(maxlen=30)
     stages: list[dict] = []
     fractions = np.zeros(NUM_CLASSES)
@@ -183,9 +190,12 @@ def process_video(
                 f"mean confidence {p.mean_confidence:.2f} (uncalibrated)",
             ]
             frame = render(rgb, p, options, lines)
-            if writer is None:
-                writer = H264Writer(partial, frame.shape[1], frame.shape[0], info["fps"])
-            writer.write(frame)
+            frames = [frame, rgb][: len(targets)]
+            if n == 0:
+                for partial, f in zip(partials, frames, strict=True):
+                    writers.append(H264Writer(partial, f.shape[1], f.shape[0], info["fps"]))
+            for writer, f in zip(writers, frames, strict=True):
+                writer.write(f)
             n += 1
             stages.append(p.ms)
             fractions += p.class_fractions()
@@ -195,13 +205,15 @@ def process_video(
                 progress(n, expected)
         if n == 0:
             raise VideoError("No frames could be decoded from this video at the requested start.")
-        writer.close()
-        writer = None
-        partial.replace(output)
+        while writers:
+            writers.pop().close()
+        for partial, target in zip(partials, targets, strict=True):
+            partial.replace(target)
     finally:
         cap.release()
-        if writer is not None:
+        for writer in writers:
             writer.abort()
+        for partial in partials:
             partial.unlink(missing_ok=True)
     wall = time.perf_counter() - started
     return {
@@ -216,6 +228,7 @@ def process_video(
         "inference_ms_mean": float(np.mean([s["total"] for s in stages])),
         "inference_ms_p95": float(np.percentile([s["total"] for s in stages], 95)),
         "forward_ms_mean": float(np.mean([s["forward"] for s in stages])),
+        "stages_ms_mean": {k: float(np.mean([s[k] for s in stages])) for k in stages[0]},
         "mean_confidence": confidence / n,
         "class_area": {c: float(fractions[i] / n) for i, c in enumerate(CLASS_NAMES)},
     }

@@ -1,0 +1,10 @@
+# NVIDIA GPU: docker compose -f compose.yaml -f compose.gpu.yaml up --build
+services:
+  roadvision:
+    build:
+      args:
+        TORCH_INDEX: https://download.pytorch.org/whl/cu130
+    deploy:
+      resources:
+        reservations:
+          devices: [{ driver: nvidia, count: 1, capabilities: [gpu] }]

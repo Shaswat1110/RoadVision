@@ -1,0 +1,126 @@
+@import "@fontsource-variable/ibm-plex-sans/standard.css";
+@import "tailwindcss";
+
+/* The interface itself is neutral. Colour is reserved for data: a model, a class or a status. */
+@theme {
+  --font-sans: "IBM Plex Sans Variable", system-ui, sans-serif;
+
+  --color-page: #0e1113;
+  --color-panel: #14181b;
+  --color-raised: #1c2125;
+  --color-line: #272d32;
+  --color-line-strong: #3b444b;
+  --color-ink: #e9ecee;
+  --color-soft: #aab3ba;
+  --color-faint: #88929a;
+
+  /* Validated for colour-blind separation against the panel colour. */
+  --color-model-1: #338ced;
+  --color-model-2: #e76624;
+  --color-model-3: #00a888;
+
+  --color-good: #4cc38a;
+  --color-warn: #e5a83b;
+  --color-bad: #f07575;
+
+  --breakpoint-xs: 26rem;
+  --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-page);
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    min-height: 100dvh;
+    color: var(--color-ink);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  button:not(:disabled),
+  select,
+  summary {
+    cursor: pointer;
+  }
+  button,
+  a,
+  input,
+  select {
+    touch-action: manipulation;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  table,
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@utility label-caps {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--color-faint);
+}
+
+/* Range input shared by every slider. */
+@utility slider {
+  appearance: none;
+  height: 1.5rem;
+  width: 100%;
+  background: transparent;
+  cursor: pointer;
+  &::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--color-line-strong);
+  }
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    margin-top: -6px;
+    border-radius: 50%;
+    background: var(--color-ink);
+  }
+  &::-moz-range-track {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--color-line-strong);
+  }
+  &::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--color-ink);
+  }
+}
+
+/* New results settle in; nothing else on the page moves by itself. */
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.arrive {
+  animation: arrive 320ms var(--ease-settle);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

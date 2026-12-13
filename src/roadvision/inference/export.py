@@ -10,6 +10,7 @@ import torch
 
 from roadvision.datasets.masks import read_rgb
 from roadvision.evaluation.benchmark import stats
+from roadvision.inference.onnx_backend import embed_spec
 from roadvision.inference.predictor import Predictor
 
 
@@ -35,6 +36,8 @@ def export_onnx(ref: str, output: Path, samples: list[str], iterations: int = 50
         opset_version=17,
         dynamo=False,
     )
+
+    embed_spec(output, spec)
 
     rng = np.random.default_rng(0)
     frames = [read_rgb(s) for s in samples] or [rng.integers(0, 256, (*size, 3), dtype=np.uint8)]

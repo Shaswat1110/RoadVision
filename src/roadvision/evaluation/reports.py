@@ -69,7 +69,7 @@ def collect(outputs: Path) -> list[dict]:
     return rows
 
 
-def markdown(rows: list[dict]) -> str:
+def markdown(rows: list[dict], comparisons: list[dict] | None = None) -> str:
     if not rows:
         return "_No results yet. Run `evaluate` and then `report` to populate this section._"
     out = [
@@ -112,6 +112,19 @@ def markdown(rows: list[dict]) -> str:
             out.append(
                 f"| {r['run']} | {_num(nine, '.3f')} | {_num(other, '.3f')} | {_num(gap, '+.3f')} |"
             )
+    for c in comparisons or []:
+        out += [
+            "",
+            f"**Paired comparison**, `{c['a']}` minus `{c['b']}`, same {c['images']} test images, "
+            "95% interval from resampling devices:",
+            "",
+            "| | IoU difference | 95% CI |",
+            "|---|---|---|",
+        ]
+        for name, d in c["difference"].items():
+            low, high = d["ci95"]
+            label = "mIoU" if name == "miou" else name
+            out.append(f"| {label} | {d['value']:+.4f} | {low:+.4f} to {high:+.4f} |")
     timed = [r for r in rows if r["cuda_ms"] or r["cpu_ms"]]
     if timed:
         gpu = next((r["cuda_name"] for r in timed if r["cuda_name"]), "CUDA")
@@ -160,11 +173,12 @@ def build_report(outputs: Path, results: Path, readme: Path) -> str:
         sources = [run / "eval_test" / name for name in ("metrics.json", *FIGURES)]
         sources += [run / f"benchmark_{d}.json" for d in ("cuda", "cpu")]
         sources += [run / "plots/learning_curves.png", run / "config_resolved.yaml"]
-        sources += [run / "model.json"]
+        sources += [run / "model.json", *run.glob("compare_*.json")]
         for src in sources:
             if src.is_file():
                 shutil.copy(src, target / src.name)
-    section = markdown(rows)
+    comparisons = [_json(p) for p in sorted(outputs.glob("*/compare_test_vs_*.json"))]
+    section = markdown(rows, comparisons)
     if readme.is_file():
         text = readme.read_text("utf-8")
         if START in text and END in text:

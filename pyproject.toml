@@ -29,8 +29,9 @@ dependencies = [
 
 [project.optional-dependencies]
 app = ["gradio>=6"]
+api = ["fastapi>=0.115", "uvicorn", "python-multipart", "psutil", "nvidia-ml-py"]
 onnx = ["onnx", "onnxruntime"]
-dev = ["pytest", "ruff"]
+dev = ["pytest", "ruff", "httpx"]
 
 [project.scripts]
 roadvision = "roadvision.cli:main"

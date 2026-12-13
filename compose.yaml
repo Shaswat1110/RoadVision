@@ -1,0 +1,10 @@
+# docker compose up --build     then open http://localhost:8000
+services:
+  roadvision:
+    build: .
+    ports: ["127.0.0.1:8000:8000"] # this computer only
+    volumes:
+      - ./outputs:/app/outputs # trained models, metrics, history and results
+      - ./checkpoints:/app/checkpoints:ro
+      - ./data:/app/data:ro
+    restart: unless-stopped

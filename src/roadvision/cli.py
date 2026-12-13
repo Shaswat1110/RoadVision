@@ -119,6 +119,91 @@ def cmd_evaluate(a) -> int:
     return 0
 
 
+def cmd_compare(a) -> int:
+    import numpy as np
+
+    from roadvision.evaluation.metrics import paired_difference
+
+    runs = [Path(a.outputs, name) for name in (a.a, a.b)]
+    files = [run / f"eval_{a.split}" / "per_image.npz" for run in runs]
+    for file in files:
+        if not file.is_file():
+            raise FileNotFoundError(f"{file} is missing. Run `evaluate --split {a.split}` first.")
+    x, y = (np.load(file) for file in files)
+    if not np.array_equal(x["images"], y["images"]):
+        raise ValueError("The two runs were evaluated on different images")
+    r = paired_difference(x["confusion"], y["confusion"], x["devices"].tolist())
+    r = {"a": a.a, "b": a.b, "split": a.split, "images": len(x["images"]), **r}
+    _write_json(r, runs[0] / f"compare_{a.split}_vs_{a.b}.json")
+    print(f"IoU({a.a}) - IoU({a.b}) on {r['images']} {a.split} images")
+    for name, d in r["difference"].items():
+        low, high = d["ci95"]
+        print(f"  {name:<14}{d['value']:+.4f}  95% CI {low:+.4f} to {high:+.4f}")
+    return 0
+
+
+def _load_val(a):
+    from roadvision.datasets.splits import load_split
+    from roadvision.inference.predictor import Predictor
+
+    split, meta = load_split(a.split_dir)
+    return [Predictor.load(c, a.device) for c in a.checkpoints], split["val"][: a.limit], meta
+
+
+def cmd_analyze_errors(a) -> int:
+    from roadvision.evaluation.error_analysis import analyze
+
+    predictors, images, meta = _load_val(a)
+    report = json.loads(Path("outputs/data_validation.json").read_text("utf-8"))
+    shares = {c: v["pixel_fraction"] for c, v in report["classes"].items()}
+    out = Path(a.output)
+    result = analyze(predictors, a.data_root, images, meta, shares, out, tuple(a.scales))
+    print(f"Wrote {out / 'errors.json'}")
+    for name, m in result["models"].items():
+        print(f"{name}: val mIoU {m['miou']:.4f}, error AUROC {m['uncertainty']['auroc']:.3f}")
+        for t in m["lanes"]["tolerance"]:
+            p, r = ("n/a" if t[k] is None else f"{t[k]:.3f}" for k in ("precision", "recall"))
+            print(f"  lanes within {t['px']} px: P {p}  R {r}")
+    return 0
+
+
+def cmd_robustness(a) -> int:
+    from roadvision.datasets.masks import read_rgb, write_rgb
+    from roadvision.evaluation.robustness import examples, run
+
+    predictors, images, _ = _load_val(a)
+    r = run(predictors, a.data_root, images, a.images, a.seed)
+    out = Path(a.output)
+    _write_json(r, out)
+    for name, rgb in examples(read_rgb(Path(a.data_root, images[0]))).items():
+        write_rgb(out.with_suffix("") / f"{name.replace(' ', '_')}.jpg", rgb)
+    for name, m in r["models"].items():
+        print(f"{name}: clean {m['clean']['miou']:.3f}")
+        for c, rows in m["corrupted"].items():
+            print(f"  {c:<18}" + "  ".join(f"{row['miou']:.3f}" for row in rows))
+    return 0
+
+
+def cmd_profile(a) -> int:
+    import psutil
+
+    from roadvision.datasets.splits import load_split
+    from roadvision.evaluation.profiling import profile
+    from roadvision.models.checkpoints import available_checkpoints, available_onnx
+
+    found = available_checkpoints()
+    missing = set(a.runs) - set(found)
+    if missing:
+        raise FileNotFoundError(f"No checkpoint for {sorted(missing)}")
+    val = load_split(a.split_dir)[0]["val"]
+    images = [Path(a.data_root, i) for i in val[:: len(val) // a.images][: a.images]]
+    cores = psutil.cpu_count(logical=False) or 4
+    threads = tuple(sorted({max(1, cores // 2), cores, psutil.cpu_count() or cores}))
+    r = profile({m: found[m] for m in a.runs}, available_onnx(), images, threads)
+    _write_json(r, Path(a.output))
+    return 0
+
+
 def _render_options(a):
     from roadvision.inference.video import RenderOptions
     from roadvision.visualization.overlays import class_id_set
@@ -235,6 +320,29 @@ def cmd_app(a) -> int:
     return 0
 
 
+def cmd_serve(a) -> int:
+    import uvicorn
+
+    from roadvision.api.app import create_app
+    from roadvision.api.settings import Settings
+
+    settings = Settings.from_env(device=a.device)
+    if not (settings.frontend_dir / "index.html").is_file():
+        print("No built frontend found. Run `npm ci` and `npm run build` in frontend/.")
+        print("Serving the API only.")
+    print(f"RoadVision: http://{'localhost' if a.host == '127.0.0.1' else a.host}:{a.port}")
+    # One worker: jobs, loaded models and the GPU belong to a single process.
+    uvicorn.run(create_app(settings), host=a.host, port=a.port, access_log=False)
+    return 0
+
+
+def cmd_openapi(a) -> int:
+    from roadvision.api.app import create_app
+
+    _write_json(create_app().openapi(), Path(a.output))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="roadvision",
@@ -319,6 +427,38 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--limit", type=int, default=None, help="first N images, for a quick check")
     p.add_argument("--output", default=None, help="default: next to the checkpoint's run")
 
+    p = add("compare", cmd_compare, "Paired IoU difference between two evaluated runs")
+    p.add_argument("--a", required=True, help="run name, e.g. segformer_b0")
+    p.add_argument("--b", required=True, help="run name, e.g. deeplabv3plus")
+    p.add_argument("--split", choices=["train", "val", "test"], default="test")
+    p.add_argument("--outputs", default="outputs")
+
+    trained = [f"outputs/{m}/checkpoints/best.pt" for m in ("segformer_b0", "deeplabv3plus")]
+
+    def analysis_args(p, output: str) -> None:
+        p.add_argument("--checkpoints", nargs="+", default=trained, help="one or two models")
+        p.add_argument("--device", default="auto")
+        p.add_argument("--data-root", default="data/comma10k")
+        p.add_argument("--split-dir", default="splits/comma10k_v1")
+        p.add_argument("--limit", type=int, default=None, help="first N images, for a quick check")
+        p.add_argument("--output", default=output)
+
+    p = add("analyze-errors", cmd_analyze_errors, "Explain failures on the validation split")
+    analysis_args(p, "outputs/analysis/val")
+    p.add_argument("--scales", type=float, nargs="*", default=[0.75, 1.5, 2.0])
+
+    p = add("robustness", cmd_robustness, "Score synthetic corruptions of validation images")
+    analysis_args(p, "outputs/analysis/robustness.json")
+    p.add_argument("--images", type=int, default=200)
+    p.add_argument("--seed", type=int, default=0)
+
+    p = add("profile", cmd_profile, "Time resolutions, precisions, batches, runtimes and startup")
+    p.add_argument("--runs", nargs="+", default=["segformer_b0", "deeplabv3plus"])
+    p.add_argument("--images", type=int, default=20, help="val images for precision agreement")
+    p.add_argument("--data-root", default="data/comma10k")
+    p.add_argument("--split-dir", default="splits/comma10k_v1")
+    p.add_argument("--output", default="outputs/analysis/profile.json")
+
     p = add("infer-image", cmd_infer_image, "Segment one image")
     model_args(p)
     render_args(p)
@@ -355,7 +495,15 @@ def build_parser() -> argparse.ArgumentParser:
 
     add("fetch-demo-model", cmd_fetch_demo_model, "Download comma.ai's MIT reference model (38 MB)")
 
-    p = add("app", cmd_app, "Launch the local dashboard")
+    p = add("serve", cmd_serve, "Run the web app: API plus built frontend")
+    p.add_argument("--host", default="127.0.0.1", help="keep this unless inside a container")
+    p.add_argument("--port", type=int, default=8000)
+    p.add_argument("--device", default=None, help="auto, cuda, mps or cpu")
+
+    p = add("openapi", cmd_openapi, "Write the API schema used to generate TypeScript types")
+    p.add_argument("--output", default="frontend/openapi.json")
+
+    p = add("app", cmd_app, "Launch the Gradio dashboard")
     p.add_argument("--checkpoint", default=None, help="checkpoint selected at startup")
     p.add_argument("--device", default="auto")
     p.add_argument("--port", type=int, default=7860)

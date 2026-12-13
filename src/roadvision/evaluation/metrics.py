@@ -77,6 +77,41 @@ def bootstrap_ci(per_image: np.ndarray, groups: list[str], n: int = 1000, seed: 
     }
 
 
+def paired_difference(
+    a: np.ndarray, b: np.ndarray, groups: list[str], n: int = 2000, seed: int = 0
+) -> dict:
+    """IoU(a) - IoU(b) on the same images, resampling the same devices for both models.
+
+    Image difficulty is shared by the two models and cancels out, so this is more sensitive than
+    checking whether two separate intervals overlap. It does not cover training-seed variation.
+    """
+    if a.shape != b.shape:
+        raise ValueError("Both models must be evaluated on the same images")
+    names, inverse = np.unique(groups, return_inverse=True)
+    stacked = np.zeros((len(names), 2, *a.shape[1:]))
+    np.add.at(stacked, inverse, np.stack([a, b], axis=1))
+    weights = np.random.default_rng(seed).multinomial(
+        len(names), np.full(len(names), 1 / len(names)), size=n
+    )
+
+    def differences(cm: np.ndarray) -> np.ndarray:
+        iou = iou_per_class(cm)
+        delta = iou[..., 0, :] - iou[..., 1, :]
+        return np.concatenate([np.nanmean(delta, axis=-1, keepdims=True), delta], axis=-1)
+
+    point = differences(stacked.sum(0))
+    low, high = np.nanpercentile(
+        differences(np.tensordot(weights, stacked, axes=1)), [2.5, 97.5], axis=0
+    )
+    return {
+        "method": f"paired device-level bootstrap, {n} resamples, {len(names)} devices",
+        "difference": {
+            name: {"value": float(point[i]), "ci95": [float(low[i]), float(high[i])]}
+            for i, name in enumerate(("miou", *CLASS_NAMES))
+        },
+    }
+
+
 class Calibration:
     """Expected calibration error of max-softmax confidence, over equal-width bins."""
 
