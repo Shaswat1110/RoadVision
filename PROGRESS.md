@@ -22,6 +22,7 @@ Last updated: 2026-12-14. Environment: Windows 11, RTX 5060 Laptop 8 GB, Python 
 **Public demo**
 - Static build that replays recorded API answers: `frontend/export_demo.py`, then `npm run build:demo`.
   Checked in a browser on desktop and phone sizes: no console errors, no API calls, no accessibility findings.
+- Live at https://roadvision-lake.vercel.app; the same checks passed there. Code: https://github.com/Shaswat1110/RoadVision
 - README shortened; long sections moved to `docs/TRAINING.md` and `docs/ARCHITECTURE.md`.
 
 ## Pending

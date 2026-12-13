@@ -2,7 +2,10 @@
 
 **Teaching a network to read the road from one dashcam, and measuring exactly where it fails.**
 
-<!-- DEMO -->
+### [Open the live demo →](https://roadvision-lake.vercel.app)
+
+Try the models on six road scenes, compare them side by side and explore their errors. The demo replays recorded
+results; [run it yourself](#run-it-yourself) to use your own images and videos.
 
 RoadVision labels every pixel of recorded dashcam footage as road, lane marking, undrivable area, movable
 object or the car itself. I trained two models on 7,895 images, compared them with proper statistics, and
@@ -94,7 +97,7 @@ is clearly faster on a CPU, and its weights have a freer licence.
 
 ## The app
 
-![Overview page](assets/web_overview.png)
+[![Overview page](assets/web_overview.png)](https://roadvision-lake.vercel.app)
 
 | Explore a prediction | See who is right |
 |---|---|
