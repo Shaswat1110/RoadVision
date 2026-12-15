@@ -1,37 +1,53 @@
+<div align="center">
+
 # RoadVision
 
-**Teaching a network to read the road from one dashcam, and measuring exactly where it fails.**
+**Pixel-level road understanding from a single dashcam, with an honest account of where it fails.**
 
-### [Open the live demo →](https://roadvision-lake.vercel.app)
+[**Live demo**](https://roadvision-lake.vercel.app) · [Error analysis](docs/ERROR_ANALYSIS.md) · [Run it yourself](#run-it-yourself) · [Design notes](docs/DESIGN_NOTES.md)
 
-Try the models on six road scenes, compare them side by side and explore their errors. The demo replays recorded
-results; [run it yourself](#run-it-yourself) to use your own images and videos.
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-2.x-EE4C2C?logo=pytorch&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React_19-TypeScript-61DAFB?logo=react&logoColor=black)
+![License](https://img.shields.io/badge/code-MIT-green)
 
-RoadVision labels every pixel of recorded dashcam footage as road, lane marking, undrivable area, movable
-object or the car itself. I trained two models on 7,895 images, compared them with proper statistics, and
-built a web app to run them and study their mistakes.
+![Original dashcam footage next to the model's prediction](assets/demo.gif)
 
-![A test clip: original and prediction](assets/demo.gif)
+*Real output of the trained SegFormer-B0 on a car it never saw during training.*
 
-*Real output of the trained SegFormer-B0. No frame from this car was used for training.*
+</div>
 
-> Research project, not driver assistance. It only analyses recordings and must not be used for driving decisions.
+## Overview
 
-## What is interesting here
+RoadVision takes recorded dashcam footage and labels every pixel as one of five classes: **road**, **lane
+marking**, **undrivable** area, **movable** object (vehicles, people, animals) or **my car** (the bonnet).
 
-- **An honest test.** All 9,888 images come from just 779 cars. Whole cars are kept apart between training and
-  testing, so the score measures new cars, not memory.
-- **No false winner.** A transformer and a CNN tie on accuracy, and the paired statistics show it.
-- **Failures explained.** Lane markings score lowest mainly because of resolution, not because they are rare.
-  [See the evidence](docs/ERROR_ANALYSIS.md).
-- **A complete application.** FastAPI, background video jobs, SQLite, React and TypeScript, tested in a real
-  browser with accessibility checks.
-- **Private by design.** Run locally, it sends nothing anywhere.
+I trained a transformer (SegFormer-B0) and a CNN (DeepLabV3+) on 7,895 images under identical conditions,
+evaluated them on cars neither had seen, and dug into why they fail. Everything runs in a web app: segment
+an image or a video, compare the two models pixel by pixel, and browse the hardest validation images.
+
+> [!NOTE]
+> This is a research project on recorded footage. It does not control a vehicle and must not be used for
+> driving decisions.
+
+## Highlights
+
+- **Leak-free evaluation.** The 9,888 images come from only 779 cars, and frames from one car look alike.
+  I split by car, not by image, so the test score measures generalisation to new cars rather than memory.
+- **A fair head-to-head.** Same data, resolution, schedule and seed for both models, compared with a paired
+  bootstrap over cars. The result is a tie on accuracy, and the README says so.
+- **Failures with evidence.** Lane markings are the weakest class. I traced it to the output grid being too
+  coarse for markings a few pixels wide, then showed a larger input lifts lane IoU by about 0.05 without
+  retraining.
+- **Production-style tooling.** FastAPI with background video jobs, SQLite history, ONNX export verified
+  against PyTorch, and a React + TypeScript front end tested in a real browser with accessibility checks.
+- **Nothing made up.** Every number in this README and in the app is generated from saved evaluation files.
 
 ## Results
 
-Scores are measured on 1,005 test images from 116 cars that training never saw. mIoU runs from 0 to 1, higher is
-better. Times are for one 1164x874 frame on an RTX 5060 laptop.
+Test set: 1,005 images from 116 cars that training never saw. mIoU (mean intersection over union) runs from 0
+to 1; higher is better. Latency is for one full 1164×874 frame on an RTX 5060 laptop GPU and its CPU.
 
 <!-- RESULTS:START -->
 | Model | Test mIoU (95% CI) | Lane markings IoU | GPU | CPU |
@@ -92,22 +108,45 @@ ONNX export of `segformer_b0`: argmax agreement 100.0000% and max logit differen
 </details>
 <!-- RESULTS:END -->
 
-**Which model is better?** Neither, on accuracy: the gap is tiny and validation points the other way. DeepLabV3+
-is clearly faster on a CPU, and its weights have a freer licence.
+**Takeaways**
+
+- The two models are **statistically tied** on accuracy (0.846 vs 0.843, and validation scores are equal).
+  Picking a winner would need several training seeds.
+- **DeepLabV3+ is about 1.5× faster on CPU**, and its weights carry no non-commercial restriction.
+- **SegFormer-B0 degrades less** under synthetic blur, noise, darkness and fog on validation images: a lead
+  worth confirming, not a verdict.
+- comma.ai's larger model scores higher, but it most likely trained on much of this test set, so it is
+  shown only as a reference.
+
+## What the errors say
+
+From the validation set only, so the test set stays untouched. Full details in the
+[error analysis](docs/ERROR_ANALYSIS.md).
+
+| Finding | Evidence |
+|---|---|
+| Lane markings are limited by resolution | Shrinking the *true* labels to the models' 128×96 output grid and back already caps lane IoU at 0.586 |
+| A larger input helps right away | 768×576 instead of 512×384 adds +0.05 lane IoU for both models, for about 1 ms per frame |
+| Errors live on edges | Pixels within 4 px of a class boundary are 5% of the image but hold 54% of the errors |
+| The models fail in the same places | 66% of each model's wrong pixels are also wrong for the other |
+| Uncertainty flags most mistakes | Setting aside the 9% most uncertain pixels removes about 86% of errors, but not missed lane markings |
 
 ## The app
 
-[![Overview page](assets/web_overview.png)](https://roadvision-lake.vercel.app)
+[![Overview page of the web app](assets/web_overview.png)](https://roadvision-lake.vercel.app)
 
-| Explore a prediction | See who is right |
+| Explore a prediction | Compare two models |
 |---|---|
-| ![Image analysis](assets/web_image.png) | ![Model comparison](assets/web_compare.png) |
+| ![Image analysis page](assets/web_image.png) | ![Model comparison page](assets/web_compare.png) |
 | **Original and result in sync** | **Find out why it fails** |
-| ![Video analysis](assets/web_video.png) | ![Error analysis](assets/web_errors.png) |
+| ![Video analysis page](assets/web_video.png) | ![Error analysis page](assets/web_errors.png) |
+
+The [live demo](https://roadvision-lake.vercel.app) replays results recorded from the real app, because a free static host cannot run the
+models. Run it locally to use your own images and videos; nothing leaves your machine.
 
 ## Run it yourself
 
-You need Python 3.11+ and Node.js 22+. An NVIDIA GPU is optional.
+Requires Python 3.11+ and Node.js 22+. An NVIDIA GPU is optional.
 
 ```powershell
 git clone https://github.com/Shaswat1110/RoadVision
@@ -122,16 +161,17 @@ pip install -e ".[app,api,onnx,dev]"
 python -m roadvision fetch-demo-model      # comma.ai's open model, 38 MB
 
 cd frontend; npm ci; npm run build; cd ..
-python -m roadvision serve                 # open http://localhost:8000
+python -m roadvision serve                 # then open http://localhost:8000
 ```
 
 On macOS or Linux, use `python3 -m venv .venv` and `source .venv/bin/activate`.
 
-My trained weights are not in the repository: SegFormer's are limited to non-commercial use. Training takes about
-30 minutes per model on an 8 GB GPU; the [training guide](docs/TRAINING.md) has every step.
+This starts with comma.ai's open model. My trained weights are not published, because SegFormer's pretrained
+encoder is licensed for non-commercial use only. Training your own takes about 30 minutes per model on an
+8 GB GPU; the [training guide](docs/TRAINING.md) covers data, training, evaluation and tests.
 
 <details>
-<summary><b>Docker</b> (not tested yet)</summary>
+<summary><b>Docker</b> (untested)</summary>
 
 ```powershell
 docker compose up --build                                          # CPU
@@ -149,15 +189,15 @@ flowchart LR
   A --> Q[Background video jobs] --> P[Predictor: PyTorch or ONNX Runtime]
   A --> P
   A --> D[(SQLite + result files)]
-  C[Command line: train, evaluate, analyse] --> P
-  C --> J[(Measured results)] --> A
+  C[CLI: train, evaluate, analyse] --> P
+  C --> J[(Saved results)] --> A
 ```
 
-The command line measures, the server serves, the browser draws. Everything predicts through one shared
-`Predictor`, and every number in the app comes from a file that a command wrote. The public demo has no
-server: it replays results recorded from the real one.
+Three layers, each with one job. The **command line** trains models and measures them, writing results to
+files. The **server** runs predictions and serves those results. The **browser** draws them. Every prediction
+goes through a single `Predictor` class, so the CLI, the API and the video pipeline cannot drift apart.
 
-| Part | Built with |
+| Layer | Built with |
 |---|---|
 | Models | PyTorch, SegFormer-B0, DeepLabV3+ (MobileNetV2), ONNX Runtime |
 | Server | Python, FastAPI, SQLite, ffmpeg |
@@ -166,31 +206,31 @@ server: it replays results recorded from the real one.
 
 ## Documentation
 
-| Read this | For |
+| Document | What it covers |
 |---|---|
-| [Error analysis](docs/ERROR_ANALYSIS.md) | Why lane markings fail, robustness, speed, what to train next |
-| [Architecture](docs/ARCHITECTURE.md) | How the parts fit together, decisions and their costs |
-| [Design notes](docs/DESIGN_NOTES.md) | Questions and answers about the whole project |
+| [Error analysis](docs/ERROR_ANALYSIS.md) | Why lane markings fail, robustness, speed, what to try next |
+| [Architecture](docs/ARCHITECTURE.md) | How the parts fit together, and the trade-offs behind them |
+| [Design notes](docs/DESIGN_NOTES.md) | The project as questions and answers |
 | [Training guide](docs/TRAINING.md) | Dataset, training, evaluation, tests, reproducibility |
-| [API](docs/API.md) | Endpoints, limits and errors |
+| [API](docs/API.md) | Endpoints, limits and error format |
 
 ## Limitations
 
-- One camera and one frame at a time: no depth or tracking, and video results can flicker.
-- `movable` covers vehicles, people and animals together.
-- All images come from comma.ai devices. Other cameras and countries may do worse.
-- Each model was trained once, so small differences could change with another run.
-- The robustness test uses synthetic effects, not real weather.
-- The app is for one user on one computer. It has no login and is not meant to be exposed to a network.
+- One camera, one frame at a time: no depth or tracking, so video results can flicker.
+- `movable` groups vehicles, people and animals into one class.
+- All images come from comma.ai devices; other cameras and countries may do worse.
+- Each model was trained once, so small differences between them could change with another run.
+- Robustness was tested with synthetic effects, not real weather.
+- The app is built for one user on one computer: no login, not for exposing to a network.
 
 ## Licences and credits
 
-This code is [MIT](LICENSE). The images come from comma.ai's [comma10k](https://github.com/commaai/comma10k) and
-[comma2k19](https://github.com/commaai/comma2k19) (both MIT), and the reference model is
-[comma10k-segnet](https://huggingface.co/commaai/comma10k-segnet) (MIT). SegFormer-B0 starts from NVIDIA's `mit-b0`
-weights, which allow **non-commercial research and evaluation only**; models trained from them inherit that.
-
-Not affiliated with comma.ai, NVIDIA or any vehicle manufacturer.
+The code is [MIT](LICENSE). Images come from comma.ai's [comma10k](https://github.com/commaai/comma10k) and
+[comma2k19](https://github.com/commaai/comma2k19), and the reference model is
+[comma10k-segnet](https://huggingface.co/commaai/comma10k-segnet), all MIT. SegFormer-B0 starts from NVIDIA's
+`mit-b0` weights, which allow **non-commercial research and evaluation only**, and models trained from them
+inherit that restriction.
 
 Papers: [SegFormer](https://proceedings.neurips.cc/paper/2021/hash/64f1f27bf1b4ec22924fd0acb550c235-Abstract.html) ·
-[DeepLabV3+](https://www.ecva.net/papers/eccv_2018/papers_ECCV/html/Liang-Chieh_Chen_Encoder-Decoder_with_Atrous_ECCV_2018_paper.php)
+[DeepLabV3+](https://www.ecva.net/papers/eccv_2018/papers_ECCV/html/Liang-Chieh_Chen_Encoder-Decoder_with_Atrous_ECCV_2018_paper.php).
+Not affiliated with comma.ai, NVIDIA or any vehicle manufacturer.
