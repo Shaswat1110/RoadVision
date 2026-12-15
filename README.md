@@ -4,7 +4,9 @@
 
 **Pixel-level road understanding from a single dashcam, with an honest account of where it fails.**
 
-[**Live demo**](https://roadvision-lake.vercel.app) · [Error analysis](docs/ERROR_ANALYSIS.md) · [Run it yourself](#run-it-yourself) · [Design notes](docs/DESIGN_NOTES.md)
+### [**Live demo →**](https://roadvision-lake.vercel.app)
+
+[Error analysis](docs/ERROR_ANALYSIS.md) · [Run it yourself](#run-it-yourself) · [Design notes](docs/DESIGN_NOTES.md)
 
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-2.x-EE4C2C?logo=pytorch&logoColor=white)
