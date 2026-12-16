@@ -45,8 +45,8 @@ export default function HistoryPage() {
       title="Analysis history"
       lead={
         DEMO
-          ? "The results recorded for this demo."
-          : "Every result is stored on this computer, with its files, until you delete it."
+          ? "Every run recorded for this demo."
+          : "Everything you’ve run. It stays on this computer until you delete it."
       }
     >
       <div className="mb-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

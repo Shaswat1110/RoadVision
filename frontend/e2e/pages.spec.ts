@@ -1,7 +1,7 @@
 import { expect, expectAccessible, test } from "./fixtures";
 
 const PAGES = {
-  "/": "Road-scene segmentation",
+  "/": "Every pixel of the drive, labelled.",
   "/image": "Image analysis",
   "/video": "Video analysis",
   "/compare": "Model comparison",

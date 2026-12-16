@@ -42,8 +42,8 @@ export default function ErrorsPage() {
       title="Error analysis"
       lead={
         report.data
-          ? `Measured on ${num(report.data.images)} validation images from ${report.data.devices} devices. The test split is not used here, so it stays valid for final numbers.`
-          : "Measured on validation images only."
+          ? `Where the models get it wrong, on ${num(report.data.images)} validation photos from ${report.data.devices} cars. The test set stays untouched.`
+          : "Where the models get it wrong."
       }
     >
       <ViewLinks label="Error analysis views" current={view} views={VIEWS} />

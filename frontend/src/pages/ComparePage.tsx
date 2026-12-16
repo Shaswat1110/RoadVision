@@ -42,7 +42,7 @@ export default function ComparePage() {
   return (
     <Page
       title="Model comparison"
-      lead="SegFormer-B0 and DeepLabV3+ were trained on the same images with the same schedule, once each."
+      lead="A transformer against a CNN. Same photos, same training, one run each."
     >
       <ViewLinks label="Comparison views" current={view} views={VIEWS} />
       <Loaded query={evaluation}>
@@ -93,7 +93,7 @@ function TryImage({ data, id }: { data: Evaluation; id?: string }) {
         accept="image/png,image/jpeg,image/webp,image/bmp"
         maxMb={system.data?.limits.max_image_mb ?? 25}
         title="Drop a road image here, or browse"
-        hint="Both models run on it, one after the other."
+        hint="Both models get the same photo."
         busy={create.isPending}
         compact={!!id}
         onFile={(image) => start({ image })}

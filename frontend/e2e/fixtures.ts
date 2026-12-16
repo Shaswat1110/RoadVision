@@ -27,6 +27,19 @@ export { expect };
 export const sample = (name: string) => `${readFileSync("e2e/.fixture", "utf8")}/${name}`;
 
 export async function expectAccessible(page: Page) {
+  // Text halfway through fading in would be reported as low contrast.
+  await page.evaluate(async () => {
+    const frame = () => new Promise((done) => requestAnimationFrame(done));
+    await frame();
+    await frame();
+    await Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((a) => a.timeline instanceof DocumentTimeline)
+        .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+        .map((a) => a.finished),
+    );
+  });
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(
     violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`),

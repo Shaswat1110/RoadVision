@@ -1,17 +1,74 @@
-import { type ComponentProps, type ReactNode, useEffect, useId } from "react";
+import { type ComponentProps, type ReactNode, useEffect, useId, useLayoutEffect, useRef } from "react";
 import { Link, type LinkProps } from "react-router";
 import { type Analysis, ApiError } from "../api/client";
 import { capital } from "../lib/format";
 
 const cx = (...parts: (string | false | undefined)[]) => parts.filter(Boolean).join(" ");
 
+/**
+ * A highlight that slides to the selected sibling. The parent must be `relative isolate`, and the
+ * selected item must match `target`.
+ */
+export function Glide({ target, className }: { target: string; className: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const place = useRef(() => {});
+  useLayoutEffect(() => {
+    place.current = () => {
+      const mark = ref.current;
+      const on = mark?.parentElement?.querySelector<HTMLElement>(target);
+      if (!mark) return;
+      if (!on || !on.offsetWidth) {
+        delete mark.dataset.placed;
+        return;
+      }
+      // An animating ancestor becomes the offset parent, so add up the steps to our own parent.
+      let x = 0;
+      let y = 0;
+      for (let el: Element | null = on; el instanceof HTMLElement && el !== mark.parentElement; el = el.offsetParent) {
+        x += el.offsetLeft;
+        y += el.offsetTop;
+      }
+      mark.style.translate = `${x}px ${y}px`;
+      mark.style.width = `${on.offsetWidth}px`;
+      mark.style.height = `${on.offsetHeight}px`;
+      if (!mark.dataset.placed) {
+        // The first position is set without animating in from the corner.
+        void mark.offsetWidth;
+        mark.dataset.placed = "true";
+      }
+    };
+    place.current();
+  });
+  useEffect(() => {
+    const parent = ref.current?.parentElement;
+    if (!parent || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => place.current());
+    observer.observe(parent);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <span
+      ref={ref}
+      aria-hidden
+      role="presentation"
+      className={cx(
+        "pointer-events-none absolute top-0 left-0 -z-10 opacity-0 data-placed:opacity-100 data-placed:transition-[translate,width,height] data-placed:duration-500 data-placed:ease-spring",
+        className,
+      )}
+    />
+  );
+}
+
 export function Page({
   title,
   lead,
   actions,
+  hero,
   children,
 }: {
   title: string;
+  /** Replaces the usual header with a full-width one that brings its own h1. */
+  hero?: ReactNode;
   lead?: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
@@ -20,18 +77,23 @@ export function Page({
     document.title = `${title} · RoadVision`;
   }, [title]);
   return (
-    <div className="mx-auto max-w-[84rem] px-4 pt-6 pb-20 sm:px-8 sm:pt-9">
-      <header className="mb-7 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <div className="max-w-[68ch] min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight break-words sm:text-[1.75rem]">
-            {title}
-          </h1>
-          {lead && <p className="mt-1.5 text-soft">{lead}</p>}
-        </div>
-        {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
-      </header>
-      {children}
-    </div>
+    <>
+      {hero}
+      <div className="mx-auto max-w-[84rem] px-4 pt-10 pb-20 sm:px-8 sm:pt-14">
+        {!hero && (
+          <header className="mb-9 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+            <div className="max-w-[68ch] min-w-0">
+              <h1 className="text-3xl font-semibold tracking-[-0.025em] break-words sm:text-[2.5rem] sm:leading-[1.1]">
+                {title}
+              </h1>
+              {lead && <p className="mt-3 text-soft sm:text-[1.0625rem]">{lead}</p>}
+            </div>
+            {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+          </header>
+        )}
+        {children}
+      </div>
+    </>
   );
 }
 
@@ -51,7 +113,7 @@ export function Section({
   const id = useId();
   return (
     <section aria-labelledby={id} className={cx("mt-10 first:mt-0", className)}>
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <div data-reveal className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="max-w-[72ch]">
           <h2 id={id} className="text-lg font-semibold">
             {title}
@@ -77,7 +139,7 @@ export function Panel({
   children: ReactNode;
 }) {
   return (
-    <div className={cx("min-w-0 rounded-lg border border-line bg-panel p-4 sm:p-5", className)}>
+    <div data-reveal className={cx("min-w-0 rounded-2xl border border-line bg-panel p-4 sm:p-6", className)}>
       {title && <h3 className="font-medium">{title}</h3>}
       {note && <div className="mt-0.5 max-w-[70ch] text-sm text-soft">{note}</div>}
       {(title || note) && <div className="h-4" />}
@@ -87,9 +149,11 @@ export function Panel({
 }
 
 const BUTTON = {
-  base: "inline-flex min-h-10 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium whitespace-nowrap transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50",
-  primary: "bg-ink text-page hover:bg-white",
-  secondary: "border border-line-strong bg-raised text-ink hover:border-faint",
+  base: "relative isolate overflow-hidden inline-flex min-h-10 items-center justify-center gap-2 rounded-full px-5 text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,translate,scale] duration-200 ease-settle not-disabled:hover:-translate-y-0.5 not-disabled:active:translate-y-0 not-disabled:active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:transition-transform [&_svg]:duration-200 [&_svg]:ease-settle not-disabled:hover:[&_svg]:scale-110",
+  primary:
+    "bg-ink text-page shadow-[inset_0_-2px_0_rgb(0_0_0/0.14)] hover:bg-white not-disabled:hover:shadow-[inset_0_-2px_0_rgb(0_0_0/0.14),0_8px_20px_-8px_rgb(233_236_238/0.45)]",
+  secondary:
+    "border border-line-strong bg-raised text-ink hover:border-faint not-disabled:hover:shadow-[0_8px_18px_-10px_rgb(0_0_0/0.9)]",
   danger: "border border-bad/50 text-bad hover:bg-bad/10",
 };
 type Variant = "primary" | "secondary" | "danger";
@@ -129,7 +193,7 @@ export function Select({
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-10 w-full rounded-md border border-line-strong bg-raised px-3 text-sm text-ink hover:border-faint"
+        className="h-10 w-full rounded-xl border border-line-strong bg-raised px-3 text-sm text-ink hover:border-faint"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value} disabled={o.disabled}>
@@ -225,13 +289,15 @@ export function Segmented<T extends string>({
   return (
     <fieldset className="min-w-0">
       <legend className={hideLabel ? "sr-only" : "label-caps mb-1.5"}>{label}</legend>
-      <div className="inline-flex max-w-full flex-wrap gap-0.5 rounded-md border border-line-strong bg-raised p-0.5">
+      <div className="relative isolate inline-flex max-w-full flex-wrap gap-0.5 rounded-3xl border border-line-strong bg-raised p-0.5">
+        <Glide target="[data-on]" className="rounded-full bg-line-strong" />
         {options.map((o) => (
           <label
             key={o.value}
+            data-on={o.value === value || undefined}
             className={cx(
-              "flex min-h-8.5 cursor-pointer items-center rounded px-3 text-sm transition-colors duration-150 has-focus-visible:outline-2 has-focus-visible:outline-ink",
-              o.value === value ? "bg-line-strong text-ink" : "text-soft hover:text-ink",
+              "flex min-h-8.5 cursor-pointer items-center rounded-full px-3.5 text-sm transition-colors duration-150 has-focus-visible:outline-2 has-focus-visible:outline-ink",
+              o.value === value ? "text-ink" : "text-soft hover:text-ink",
             )}
           >
             <input
@@ -262,17 +328,21 @@ export function ViewLinks({
 }) {
   return (
     <nav aria-label={label} className="mb-8 overflow-x-auto border-b border-line">
-      <ul className="flex gap-6">
+      <ul className="relative isolate flex gap-6">
+        <Glide
+          target="[aria-current=page]"
+          className="rounded-none shadow-[inset_0_-2px_0_var(--color-ink)]"
+        />
         {views.map((v) => (
           <li key={v.id}>
             <Link
               to={`?view=${v.id}`}
               aria-current={v.id === current ? "page" : undefined}
               className={cx(
-                "-mb-px block border-b-2 py-2.5 text-sm whitespace-nowrap transition-colors duration-150 -outline-offset-2",
+                "relative block py-2.5 text-sm whitespace-nowrap transition-colors duration-150 -outline-offset-2 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-left after:transition-transform after:duration-300 after:ease-settle",
                 v.id === current
-                  ? "border-ink text-ink"
-                  : "border-transparent text-soft hover:text-ink",
+                  ? "text-ink after:scale-x-0"
+                  : "text-soft after:scale-x-0 after:bg-line-strong hover:text-ink hover:after:scale-x-100",
               )}
             >
               {v.label}
@@ -342,7 +412,7 @@ export function Notice({ error, action }: { error: unknown; action?: ReactNode }
 
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="rounded-lg border border-dashed border-line-strong px-6 py-12 text-center">
+    <div data-reveal className="rounded-2xl border border-dashed border-line-strong px-6 py-12 text-center">
       <p className="font-medium">{title}</p>
       {children && <div className="mx-auto mt-1.5 max-w-[52ch] text-sm text-soft">{children}</div>}
     </div>
@@ -375,10 +445,11 @@ export function Loaded<T>({
 export function TableWrap({ children, label }: { children: ReactNode; label: string }) {
   return (
     <div
+      data-reveal
       role="region"
       aria-label={label}
       tabIndex={0}
-      className="relative overflow-x-auto rounded-lg border border-line bg-panel -outline-offset-2"
+      className="relative overflow-x-auto rounded-2xl border border-line bg-panel -outline-offset-2"
     >
       {children}
     </div>

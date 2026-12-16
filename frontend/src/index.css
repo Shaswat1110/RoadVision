@@ -5,14 +5,14 @@
 @theme {
   --font-sans: "IBM Plex Sans Variable", system-ui, sans-serif;
 
-  --color-page: #0e1113;
-  --color-panel: #14181b;
-  --color-raised: #1c2125;
-  --color-line: #272d32;
-  --color-line-strong: #3b444b;
-  --color-ink: #e9ecee;
-  --color-soft: #aab3ba;
-  --color-faint: #88929a;
+  --color-page: #000000;
+  --color-panel: #0b0b0c;
+  --color-raised: #161618;
+  --color-line: #232326;
+  --color-line-strong: #39393e;
+  --color-ink: #f4f4f5;
+  --color-soft: #ababb1;
+  --color-faint: #8b8b92;
 
   /* Validated for colour-blind separation against the panel colour. */
   --color-model-1: #338ced;
@@ -25,6 +25,7 @@
 
   --breakpoint-xs: 26rem;
   --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.3, 1.25, 0.4, 1);
 }
 
 @layer base {
@@ -116,11 +117,115 @@
   animation: arrive 320ms var(--ease-settle);
 }
 
+/* Opening a page. */
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
+}
+.page-in {
+  animation: page-in 380ms var(--ease-settle);
+}
+
+/* The phone menu grows out of its button, links following one after another. */
+.menu {
+  visibility: hidden;
+  opacity: 0;
+  scale: 0.9;
+  translate: 0 -0.5rem;
+  transform-origin: calc(100% - 1.5rem) 0;
+  transition-property: visibility, opacity, scale, translate;
+  transition-duration: 200ms;
+  transition-timing-function: var(--ease-settle);
+}
+.menu[data-open="true"] {
+  visibility: visible;
+  opacity: 1;
+  scale: 1;
+  translate: 0 0;
+  transition-duration: 0ms, 250ms, 450ms, 450ms;
+  transition-timing-function: var(--ease-settle), var(--ease-settle), var(--ease-spring),
+    var(--ease-spring);
+}
+.menu-item {
+  opacity: 0;
+  translate: 0 -0.375rem;
+  transition:
+    opacity 150ms var(--ease-settle),
+    translate 150ms var(--ease-settle);
+}
+.menu[data-open="true"] .menu-item {
+  opacity: 1;
+  translate: 0 0;
+  transition-duration: 320ms;
+}
+.menu[data-open="true"] .menu-item:nth-child(3) { transition-delay: 35ms; }
+.menu[data-open="true"] .menu-item:nth-child(4) { transition-delay: 70ms; }
+.menu[data-open="true"] .menu-item:nth-child(5) { transition-delay: 105ms; }
+.menu[data-open="true"] .menu-item:nth-child(6) { transition-delay: 140ms; }
+.menu[data-open="true"] .menu-item:nth-child(7) { transition-delay: 175ms; }
+.menu[data-open="true"] .menu-item:nth-child(8) { transition-delay: 210ms; }
+
+/* Three lines that fold into a cross. */
+.burger {
+  position: relative;
+  display: block;
+  width: 20px;
+  height: 14px;
+}
+.burger i {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  border-radius: 1px;
+  background: currentcolor;
+  transition:
+    translate 400ms var(--ease-spring),
+    rotate 400ms var(--ease-spring),
+    opacity 200ms;
+}
+.burger i:nth-child(1) { top: 0; }
+.burger i:nth-child(2) { top: 6px; }
+.burger i:nth-child(3) { top: 12px; }
+.burger[data-open="true"] i:nth-child(1) { translate: 0 6px; rotate: 45deg; }
+.burger[data-open="true"] i:nth-child(2) { opacity: 0; }
+.burger[data-open="true"] i:nth-child(3) { translate: 0 -6px; rotate: -45deg; }
+
+/* As the homepage scrolls, the clip lags behind and the headline lifts away. */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-media {
+      animation: hero-media linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 100svh;
+    }
+    .hero-copy {
+      animation: hero-copy linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 65svh;
+    }
+  }
+}
+@keyframes hero-media {
+  to {
+    translate: 0 35%;
+    opacity: 0.35;
+  }
+}
+@keyframes hero-copy {
+  to {
+    translate: 0 -5rem;
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
   ::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
   }
 }

@@ -46,8 +46,8 @@ export default function VideoPage() {
       title="Video analysis"
       lead={
         DEMO
-          ? "A recorded result. Run locally, the app processes your own video in the background."
-          : "Segment a recorded video in the background. You can leave this page while it runs."
+          ? "A recorded run. To try your own dashcam clip, run the app locally."
+          : "Run a model over a dashcam clip. You can leave this page while it works."
       }
       actions={id && !DEMO && <ButtonLink to="/video">New video</ButtonLink>}
     >

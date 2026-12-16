@@ -11,7 +11,7 @@ export default function SystemPage() {
   return (
     <Page
       title="System"
-      lead="Read from this computer every 5 seconds. Values that cannot be read are shown as n/a."
+      lead="The hardware running the models, updated every 5 seconds."
       actions={
         <a
           href="/api/docs"

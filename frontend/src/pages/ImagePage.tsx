@@ -57,8 +57,8 @@ export default function ImagePage() {
       title="Image analysis"
       lead={
         DEMO
-          ? "Pick a road image and a model, then explore the recorded result."
-          : "Segment one road image, then explore the result. Changing the view never runs the model again."
+          ? "Pick a photo and a model to see what it found."
+          : "Drop in a photo of a road and see what the model finds."
       }
     >
       <Loaded query={evaluation}>
@@ -95,7 +95,7 @@ export default function ImagePage() {
               <div aria-live="polite">
                 {create.isPending && (
                   <p className="text-sm text-soft">
-                    Segmenting… The first image on a model takes longer because the model has to load.
+                    Working on it… The first run takes longer while the model loads.
                   </p>
                 )}
                 {create.error && <Notice error={create.error} />}
