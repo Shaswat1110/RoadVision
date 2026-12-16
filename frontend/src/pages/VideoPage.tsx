@@ -377,9 +377,10 @@ function VideoResult({ analysis, classes }: { analysis: Analysis; classes: Class
                 ["Inference, mean", ms(video.inference_ms_mean)],
                 ["Inference, 95th percentile", ms(video.inference_ms_p95)],
                 ["Frames", num(video.frames)],
+                ["Resolution", sizeLabel(video.source_size)],
                 [
-                  "Source",
-                  `${sizeLabel(video.source_size)}, ${num(video.source_fps, 1)} FPS${video.source_fps_assumed ? " (assumed)" : ""}`,
+                  "Frame rate",
+                  `${num(video.source_fps, 1)} FPS${video.source_fps_assumed ? " (assumed)" : ""}`,
                 ],
               ]}
             />

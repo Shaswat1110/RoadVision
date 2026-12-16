@@ -384,7 +384,7 @@ export function Swatch({ color }: { color: string }) {
 
 export function Facts({ items }: { items: [label: string, value: ReactNode][] }) {
   return (
-    <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+    <dl className="grid grid-cols-[auto_minmax(4.75rem,1fr)] gap-x-6 gap-y-2 text-sm">
       {items.map(([label, value]) => (
         <div key={label} className="contents">
           <dt className="text-faint">{label}</dt>
