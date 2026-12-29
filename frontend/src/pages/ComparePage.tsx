@@ -487,7 +487,7 @@ function TradeOff({ data }: { data: Evaluation }) {
           ]}
         />
         <p className="text-sm text-soft" translate="no">
-          {device === "cuda" && benchmarkOf(shown[0]!, device)!.environment.device_name}
+          {device === "cuda" && "Laptop GPU"}
         </p>
       </div>
       <div className="mx-auto max-w-3xl">
@@ -549,7 +549,7 @@ function Speed({ data }: { data: Evaluation }) {
               title={device === "cuda" ? "GPU" : "CPU"}
               note={
                 device === "cuda"
-                  ? `${shown[0] ? benchmarkOf(shown[0], device)!.environment.device_name : ""}. Same scale as the CPU chart.`
+                  ? "Laptop GPU. Same scale as the CPU chart."
                   : "PyTorch, full precision"
               }
             >
