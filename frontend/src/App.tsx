@@ -112,12 +112,12 @@ export function App() {
 
       {DEMO && (
         <p className="border-b border-line bg-panel px-4 py-2.5 text-sm text-soft sm:px-8">
-          <strong className="font-semibold text-ink">Demo with recorded results.</strong> Every
-          prediction and timing was measured on an RTX 5060 laptop.{" "}
+          <strong className="font-semibold text-ink">Demo with recorded results.</strong> If you want to
+          see it on your device,{" "}
           <a href={REPOSITORY} className="text-ink underline underline-offset-4">
-            Run it locally
-          </a>{" "}
-          to use your own images and videos.
+            run it locally
+          </a>
+          .
         </p>
       )}
 
