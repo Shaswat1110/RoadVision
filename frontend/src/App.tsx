@@ -84,6 +84,21 @@ function Disclaimer() {
 export function App() {
   const { pathname } = useLocation();
   const [menu, setMenu] = useState(false);
+  const [bannerOpen, setBannerOpen] = useState(() => {
+    try {
+      return sessionStorage.getItem("demo-banner") !== "closed";
+    } catch {
+      return true;
+    }
+  });
+  const closeBanner = () => {
+    setBannerOpen(false);
+    try {
+      sessionStorage.setItem("demo-banner", "closed");
+    } catch {
+      /* storage unavailable: the banner just stays closed until reload */
+    }
+  };
   const main = useRef<HTMLElement>(null);
   useRipple();
   useScrollReveal();
@@ -110,15 +125,27 @@ export function App() {
         Skip to content
       </a>
 
-      {DEMO && (
-        <p className="border-b border-line bg-panel px-4 py-2.5 text-sm text-soft sm:px-8">
-          <strong className="font-semibold text-ink">Demo with recorded results.</strong> If you want to
-          see it on your device,{" "}
-          <a href={REPOSITORY} className="text-ink underline underline-offset-4">
-            run it locally
-          </a>
-          .
-        </p>
+      {DEMO && bannerOpen && (
+        <div className="flex items-start gap-3 border-b border-line bg-panel px-4 py-2.5 text-sm text-soft sm:px-8">
+          <p className="min-w-0 flex-1">
+            <strong className="font-semibold text-ink">Demo with recorded results.</strong> If you want to
+            see it on your device,{" "}
+            <a href={REPOSITORY} className="text-ink underline underline-offset-4">
+              run it locally
+            </a>
+            .
+          </p>
+          <button
+            type="button"
+            onClick={closeBanner}
+            aria-label="Dismiss this notice"
+            className="-my-1.5 -mr-2 grid size-9 shrink-0 place-items-center rounded-full text-soft transition-colors hover:bg-line hover:text-ink"
+          >
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
+              <path d="M2 2l10 10M12 2L2 12" />
+            </svg>
+          </button>
+        </div>
       )}
 
       <div className={home ? "relative" : "contents"}>
